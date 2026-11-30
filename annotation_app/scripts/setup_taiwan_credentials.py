@@ -32,7 +32,7 @@ def main():
     ]:
         if not config.get(name):
             config[name] = generate_password_hash(required(label, confirm=True))
-    for name in ['GROQ_QWEN_API_KEY', 'GROQ_GPT_OSS_API_KEY',
+    for name in ['GROQ_QWEN_API_KEY', 'OPENROUTER_GEMMA_API_KEY',
                  'OPENROUTER_LLAMA_API_KEY', 'OPENROUTER_DEEPSEEK_API_KEY']:
         if not str(config.get(name) or '').strip():
             config[name] = required(name + ': ')

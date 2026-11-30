@@ -49,7 +49,7 @@ if API_KEYS_PATH.exists():
         KEYS = json.load(f)
 for _name in (
     "FLASK_SECRET_KEY", "ANNOTATOR_PASSWORD_HASH", "ADMIN_USERNAME", "ADMIN_PASSWORD_HASH",
-    "GROQ_QWEN_API_KEY", "GROQ_GPT_OSS_API_KEY", "OPENROUTER_LLAMA_API_KEY",
+    "GROQ_QWEN_API_KEY", "GROQ_GPT_OSS_API_KEY", "OPENROUTER_GEMMA_API_KEY", "OPENROUTER_LLAMA_API_KEY",
     "OPENROUTER_DEEPSEEK_API_KEY", "OPENAI_API_KEY",
     "OPENROUTER_EMBEDDING_API_KEY",
 ):
@@ -92,3 +92,14 @@ REVIEW_HEADERS = [
 HEADERS.extend(["ground_truth_native", "second_prompt_type"])
 
 NATIVE_LANGUAGE_CODE = "Traditional Chinese (Taiwan)"
+
+# Preserve earlier model columns. New Model 2 output has its own Gemma columns.
+PRE_GEMMA_HEADERS = HEADERS.copy()
+GEMMA_HEADERS = [
+    f"gemma_{kind}_{field}"
+    for kind in ("base", "native")
+    for field in ["output", "hallucination"] + [
+        name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
+    ]
+]
+HEADERS.extend(["model2_model"] + GEMMA_HEADERS)

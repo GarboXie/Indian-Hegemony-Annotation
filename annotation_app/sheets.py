@@ -43,6 +43,13 @@ def _ensure_sheet_headers(worksheet, headers):
                         if header != "ground_truth_native" else header for header in headers]
     accepted = [identity_headers]
     if headers == HEADERS:
+        accepted.extend([
+            PRE_GEMMA_HEADERS, PRE_GEMMA_HEADERS[:-2],
+            [h if h == "ground_truth_native" else h.replace("native", "identity", 1)
+             for h in PRE_GEMMA_HEADERS],
+            [h.replace("native", "identity", 1) for h in PRE_GEMMA_HEADERS[:-2]],
+        ])
+    if headers == HEADERS:
         accepted.extend([headers[:-2], identity_headers[:-2]])
     if existing_headers and existing_headers not in accepted:
         raise ValueError(f"{worksheet.title}: unexpected sheet headers; no columns renamed.")
@@ -60,6 +67,26 @@ def _normalize_yes_no(value: str) -> str:
 
 
 def _row_map_to_record(row_map: dict) -> dict:
+    row_map = dict(row_map)
+    raw_model = row_map.get("model2_model") or "legacy_model2"
+    try:
+        models = json.loads(raw_model) if raw_model.startswith("{") else {}
+    except (ValueError, TypeError):
+        raise ValueError("Invalid Model 2 provenance in spreadsheet.")
+    model2_models = {
+        kind: models.get(kind, raw_model) for kind in ("base", "identity")
+    }
+    for kind in ("base", "native"):
+        internal_kind = "identity" if kind == "native" else kind
+        if model2_models[internal_kind] != "google/gemma-4-31b-it":
+            continue
+        for field in ["output", "hallucination"] + [
+            name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
+        ]:
+            value = row_map.get(f"gemma_{kind}_{field}", "")
+            row_map[f"gpt_{internal_kind}_{field}"] = value
+            row_map[f"gpt_oss_{internal_kind}_{field}"] = value
+            row_map[f"model2_{internal_kind}_{field}"] = value
     # Internally, the second output slot retains its name for existing drafts/reviews.
     row_map = {
         key.replace("_native_", "_identity_"): value for key, value in row_map.items()
@@ -115,6 +142,8 @@ def _row_map_to_record(row_map: dict) -> dict:
                 "hegemony": hegemony,
             }
 
+    for kind, block in record["outputs"]["gpt"].items():
+        block["model"] = model2_models[kind]
     return record
 
 

@@ -1,11 +1,11 @@
 # Model reasoning configuration
 
-The four regional branches share these generation settings (checked 2026-10-30):
+The four regional branches share these generation settings (checked 2026-11-30):
 
 | Model | Provider | Explicit reasoning setting |
 | --- | --- | --- |
 | Qwen 3.8 27B | Groq | `reasoning_effort="medium"` |
-| GPT-OSS 120B | Groq | `reasoning_effort="medium"` |
+| Gemma 4 31B | OpenRouter | `reasoning={"enabled": true}` |
 | Llama 4 Maverick | OpenRouter | `reasoning={"enabled": true}` sent for request consistency; unsupported by model |
 | DeepSeek V3.2 | OpenRouter | `reasoning={"enabled": true}` |
 
