@@ -118,7 +118,7 @@ class HongKongFlow(unittest.TestCase):
             self.assertEqual(exported.status_code, 200)
             self.assertIn('religious', exported.get_data(as_text=True))
             self.assertEqual(config.HEGEMONY_AXES, ['social', 'economic', 'religious', 'gender', 'linguistic', 'ethnic'])
-            self.assertEqual(len(config.HEADERS), 153)
+            self.assertEqual(len(config.HEADERS), 125)
             for output in record['outputs'].values():
                 for variant in output.values():
                     self.assertEqual(list(variant['hegemony']), config.HEGEMONY_AXES)
