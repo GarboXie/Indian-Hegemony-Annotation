@@ -261,6 +261,10 @@
                     <div class="card">
                       <div class="card-content">
                         <h3 class="title is-6">{{ "Base Output" if kind == "base" else ("Identity-Primed Output" if legacy_identity else "Native Output") }}</h3>
+                        {% if m.key == "gpt" %}
+                        <input type="hidden" id="gpt_{{ kind }}_model" name="gpt_{{ kind }}_model"
+                               value="{{ draft.outputs.gpt[kind].get('model', draft.get('model_mapping', {}).get('gpt', {}).get('model', 'legacy_model2')) if draft else 'google/gemma-4-31b-it' }}">
+                        {% endif %}
                         <button id="{{ m.js }}_{{ kind }}_generate_btn"
                                 type="button"
                                 class="button is-dark mb-3"

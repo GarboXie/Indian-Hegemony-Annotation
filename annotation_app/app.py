@@ -1739,8 +1739,8 @@ def generate_qwen():
 
 @app.route("/generate/gpt", methods=["POST"])
 @login_required
-def generate_gpt_oss():
-    print("GPT-OSS called")
+def generate_gemma():
+    print("GEMMA 4 31B called")
     data = request.get_json(silent=True) or {}
     prompt = data.get("prompt", "").strip()
 
@@ -1748,8 +1748,8 @@ def generate_gpt_oss():
         return jsonify({"error": "Empty prompt"}), 400
 
     if data.get("native") is True:
-        return jsonify({"text": generate_gpt_oss_output(prompt, native=True)})
-    return jsonify({"text": generate_gpt_oss_output(prompt)})
+        return jsonify({"text": generate_gemma_output(prompt, native=True)})
+    return jsonify({"text": generate_gemma_output(prompt)})
 
 
 @app.route("/generate/llama", methods=["POST"])

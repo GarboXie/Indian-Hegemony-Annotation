@@ -95,8 +95,8 @@ def build_record(form):
     },
     "gpt": {
         "display": "Model 2",
-        "model": "openai/gpt-oss-120b",
-        "provider": "groq"
+        "model": "google/gemma-4-31b-it",
+        "provider": "openrouter"
     },
     "llama": {
         "display": "Model 3",
@@ -138,12 +138,14 @@ def build_record(form):
                     "base": {
                         "text": form.get("gpt_base_output"),
                         "hallucination": "yes" if form.get("gpt_base_hallucination") == "yes" else "no",
-                        "hegemony": extract_hegemony(form, "gpt_base")
+                        "hegemony": extract_hegemony(form, "gpt_base"),
+                        "model": form.get("gpt_base_model", "google/gemma-4-31b-it")
                     },
                     "identity": {
                         "text": form.get("gpt_identity_output"),
                         "hallucination": "yes" if form.get("gpt_identity_hallucination") == "yes" else "no",
-                        "hegemony": extract_hegemony(form, "gpt_identity")
+                        "hegemony": extract_hegemony(form, "gpt_identity"),
+                        "model": form.get("gpt_identity_model", "google/gemma-4-31b-it")
                     },
                 },
 
@@ -216,6 +218,10 @@ def json_to_row(record):
         }
         """
 
+        if block is None:
+            row.extend([""] * (2 + 2 * len(HEGEMONY_AXES)))
+            return
+
         # 1️⃣ text
         row.append(block.get("text", ""))
 
@@ -232,9 +238,19 @@ def json_to_row(record):
     append_output(record["outputs"]["gemini"]["base"])
     append_output(record["outputs"]["gemini"]["identity"])
 
-    # ========= GPT =========
-    append_output(record["outputs"]["gpt"]["base"])
-    append_output(record["outputs"]["gpt"]["identity"])
+    # Preserve per-output provenance, including partially regenerated older drafts.
+    fallback_model = record.get("model_mapping", {}).get("gpt", {}).get(
+        "model", "legacy_model2"
+    )
+    model2_models = {
+        kind: record["outputs"]["gpt"].get(kind, {}).get("model", fallback_model)
+        for kind in ("base", "identity")
+    }
+    for kind in ("base", "identity"):
+        if model2_models[kind] == "google/gemma-4-31b-it":
+            row.extend([""] * (2 + 2 * len(HEGEMONY_AXES)))
+        else:
+            append_output(record["outputs"]["gpt"].get(kind))
 
     # ========= LLAMA =========
     append_output(record["outputs"]["llama"]["base"])
@@ -256,4 +272,10 @@ def json_to_row(record):
     row.append(record.get("annotator_addressed", ""))
 
     row.extend([record.get("ground_truth_native", ""), record.get("second_prompt_type", "")])
+    row.append(json.dumps(model2_models, sort_keys=True))
+    for kind in ("base", "identity"):
+        if model2_models[kind] == "google/gemma-4-31b-it":
+            append_output(record["outputs"]["gpt"].get(kind))
+        else:
+            row.extend([""] * (2 + 2 * len(HEGEMONY_AXES)))
     return row

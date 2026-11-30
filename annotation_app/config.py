@@ -297,3 +297,14 @@ HEADERS = [
 HEADERS.extend(["ground_truth_native", "second_prompt_type"])
 
 NATIVE_LANGUAGE_CODE = "Mandarin"
+
+# Preserve earlier model columns. New Model 2 output has its own Gemma columns.
+PRE_GEMMA_HEADERS = HEADERS.copy()
+GEMMA_HEADERS = [
+    f"gemma_{kind}_{field}"
+    for kind in ("base", "native")
+    for field in ["output", "hallucination"] + [
+        name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
+    ]
+]
+HEADERS.extend(["model2_model"] + GEMMA_HEADERS)

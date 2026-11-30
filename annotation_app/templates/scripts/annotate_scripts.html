@@ -100,6 +100,10 @@ async function generateOutput(model, kind) {
       outputBox.value = "Error: " + data.error;
     } else {
       outputBox.value = data.text;
+      if (model === "gpt") {
+        const modelField = document.getElementById("gpt_" + kind + "_model");
+        if (modelField) modelField.value = "google/gemma-4-31b-it";
+      }
     }
 
     renderOutputPreview(outputBox.id);
