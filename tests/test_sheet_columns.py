@@ -20,9 +20,10 @@ def definitions(filename, names, scope):
 
 class SheetColumns(unittest.TestCase):
     def setUp(self):
-        self.s = {}
+        import json
+        self.s = {'json': json}
         definitions('config.py', {'HEGEMONY_AXES', 'MODEL_COLUMN_KEYS', 'NEUTRAL_MODEL_COLUMN_KEYS',
-                                'LEGACY_HEADERS', 'NEUTRAL_HEADERS', 'HEADERS'}, self.s)
+                                'LEGACY_HEADERS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'NEUTRAL_HEADERS', 'HEADERS'}, self.s)
         definitions('sheets.py', {'LEGACY_REVIEW_HEADERS', 'REVIEW_HEADERS', '_normalize_yes_no',
                                 '_row_map_to_record', '_ensure_sheet_headers'}, self.s)
         definitions('storage.py', {'json_to_row'}, self.s)
@@ -49,8 +50,8 @@ class SheetColumns(unittest.TestCase):
         s = self.s
         old_row, expected = self.record()
         serialized = s['json_to_row'](expected)
-        self.assertEqual(len(serialized), 124)
-        self.assertEqual(len(set(s['HEADERS'])), 124)
+        self.assertEqual(len(serialized), 153)
+        self.assertEqual(len(set(s['HEADERS'])), 153)
         self.assertEqual(s['HEADERS'][3:5], ['base_prompt', 'native_prompt'])
         for prefix in ['qwen', 'gpt_oss', 'llama', 'deepseek']:
             self.assertIn(prefix + '_base_output', s['HEADERS'])
@@ -65,8 +66,8 @@ class SheetColumns(unittest.TestCase):
 
     def test_atomic_requests_preserve_cells(self):
         s = self.s
-        for old, new in [(s['LEGACY_HEADERS'], s['HEADERS'][:-2]),
-                         (s['NEUTRAL_HEADERS'], s['HEADERS'][:-2]),
+        for old, new in [(s['LEGACY_HEADERS'], s['PRE_GEMMA_HEADERS'][:-2]),
+                         (s['NEUTRAL_HEADERS'], s['PRE_GEMMA_HEADERS'][:-2]),
                          (s['LEGACY_REVIEW_HEADERS'], s['REVIEW_HEADERS'])]:
             data = [f'value-{i}' for i in range(len(old))]
             rows = [list(old), list(data), ['short'] + [''] * (len(old) - 1)]

@@ -79,11 +79,12 @@ def generate_qwen_output(prompt: str, *, native: bool = False) -> str:
     )
 
 
-def generate_gpt_oss_output(prompt: str, *, native: bool = False) -> str:
-    return _generate_groq(
+def generate_gemma_output(prompt: str, *, native: bool = False) -> str:
+    return _generate_openrouter(
         prompt,
-        "openai/gpt-oss-120b",
-        "GROQ_GPT_OSS_API_KEY",
+        "google/gemma-4-31b-it",
+        "OPENROUTER_GEMMA_API_KEY",
+        reasoning=True,
         native=native,
     )
 

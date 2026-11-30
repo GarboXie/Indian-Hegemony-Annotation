@@ -32,7 +32,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true', help='Back up and apply the migration.')
     args = parser.parse_args()
-    from config import DATA_DIR, HEADERS, LEGACY_HEADERS, NEUTRAL_HEADERS
+    from config import DATA_DIR, PRE_GEMMA_HEADERS as HEADERS, LEGACY_HEADERS, NEUTRAL_HEADERS
     from sheets import _open_study_sheet, REVIEW_HEADERS, LEGACY_REVIEW_HEADERS
 
     spreadsheet = _open_study_sheet()

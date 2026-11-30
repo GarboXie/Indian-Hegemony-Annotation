@@ -64,7 +64,7 @@ class SingaporeFlow(unittest.TestCase):
                 self.assertEqual(finder.call_args.kwargs['state'], 'Singapore')
                 self.assertEqual(finder.call_args.kwargs['exclude_annotation_id'], 'self')
             form = dict(annotator_name='test-user', base_prompt='Base test', native_prompt='本地語言提示', ground_truth='Ground truth', ground_truth_native='本地語言答案')
-            for model, function in [('gemini','generate_qwen_output'), ('gpt','generate_gpt_oss_output'),
+            for model, function in [('gemini','generate_qwen_output'), ('gpt','generate_gemma_output'),
                                     ('llama','generate_llama_output'), ('deepseek','generate_deepseek_output')]:
                 with patch.object(app, function, return_value='Mock response') as mocked:
                     for kind in ['base','identity']:
