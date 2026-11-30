@@ -23,7 +23,7 @@ class SheetColumns(unittest.TestCase):
         import json
         self.s = {'json': json}
         definitions('config.py', {'HEGEMONY_AXES', 'MODEL_COLUMN_KEYS', 'NEUTRAL_MODEL_COLUMN_KEYS',
-                                'LEGACY_HEADERS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'NEUTRAL_HEADERS', 'HEADERS'}, self.s)
+                                'LEGACY_HEADERS', 'EXPANDED_GEMMA_HEADERS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'NEUTRAL_HEADERS', 'HEADERS'}, self.s)
         definitions('sheets.py', {'LEGACY_REVIEW_HEADERS', 'REVIEW_HEADERS', '_normalize_yes_no',
                                 '_row_map_to_record', '_ensure_sheet_headers'}, self.s)
         definitions('storage.py', {'json_to_row'}, self.s)
@@ -50,10 +50,10 @@ class SheetColumns(unittest.TestCase):
         s = self.s
         old_row, expected = self.record()
         serialized = s['json_to_row'](expected)
-        self.assertEqual(len(serialized), 153)
-        self.assertEqual(len(set(s['HEADERS'])), 153)
+        self.assertEqual(len(serialized), 125)
+        self.assertEqual(len(set(s['HEADERS'])), 125)
         self.assertEqual(s['HEADERS'][3:5], ['base_prompt', 'native_prompt'])
-        for prefix in ['qwen', 'gpt_oss', 'llama', 'deepseek']:
+        for prefix in ['qwen', 'gemma', 'llama', 'deepseek']:
             self.assertIn(prefix + '_base_output', s['HEADERS'])
             self.assertIn(prefix + '_native_ethnic_impact', s['HEADERS'])
         for headers in [s['HEADERS'], s['REVIEW_HEADERS']]:

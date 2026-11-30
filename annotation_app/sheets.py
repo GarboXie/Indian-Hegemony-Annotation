@@ -62,21 +62,13 @@ def _ensure_sheet_headers(worksheet, headers):
     if existing_headers == headers:
         return
 
-    # The previous schema used the same column positions with Identity labels.
-    identity_headers = [header.replace("native", "identity", 1)
-                        if header != "ground_truth_native" else header for header in headers]
-    accepted = [identity_headers]
-    if headers == HEADERS:
-        accepted.extend([
-            PRE_GEMMA_HEADERS, PRE_GEMMA_HEADERS[:-2],
-            [h if h == "ground_truth_native" else h.replace("native", "identity", 1)
-             for h in PRE_GEMMA_HEADERS],
-            [h.replace("native", "identity", 1) for h in PRE_GEMMA_HEADERS[:-2]],
-        ])
-    if headers == HEADERS:
-        accepted.extend([headers[:-2], identity_headers[:-2]])
-    if existing_headers and existing_headers not in accepted:
-        raise ValueError(f"{worksheet.title}: unexpected sheet headers; no columns renamed.")
+    if headers == HEADERS and existing_headers:
+        raise ValueError(
+            "Run annotation_app/scripts/migrate_gemma_headers.py to update Model 2 headers."
+        )
+    identity_headers = [header.replace("native", "identity", 1) for header in headers]
+    if existing_headers and existing_headers != identity_headers:
+        raise ValueError(f"{worksheet.title}: unexpected headers.")
 
     worksheet.resize(cols=max(worksheet.col_count, len(headers)))
     worksheet.update(
@@ -102,12 +94,13 @@ def _row_map_to_record(row_map: dict) -> dict:
     }
     for kind in ("base", "native"):
         internal_kind = "identity" if kind == "native" else kind
-        if model2_models[internal_kind] != "google/gemma-4-31b-it":
-            continue
         for field in ["output", "hallucination"] + [
             name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
         ]:
-            value = row_map.get(f"gemma_{kind}_{field}", "")
+            gemma_key = f"gemma_{kind}_{field}"
+            if gemma_key not in row_map:
+                continue
+            value = row_map[gemma_key]
             row_map[f"gpt_{internal_kind}_{field}"] = value
             row_map[f"gpt_oss_{internal_kind}_{field}"] = value
             row_map[f"model2_{internal_kind}_{field}"] = value

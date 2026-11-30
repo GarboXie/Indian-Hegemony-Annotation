@@ -240,4 +240,10 @@ GEMMA_HEADERS = [
         name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
     ]
 ]
-HEADERS.extend(["model2_model"] + GEMMA_HEADERS)
+EXPANDED_GEMMA_HEADERS = PRE_GEMMA_HEADERS + ["model2_model"] + GEMMA_HEADERS
+HEADERS = [
+    "gemma_" + header.split("_", 2)[2] if header.startswith("gpt_oss_")
+    else "gemma_" + header[4:] if header.startswith("gpt_")
+    else header for header in PRE_GEMMA_HEADERS
+]
+HEADERS.extend(["model2_model"])
