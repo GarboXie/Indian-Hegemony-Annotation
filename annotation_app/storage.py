@@ -247,10 +247,7 @@ def json_to_row(record):
         for kind in ("base", "identity")
     }
     for kind in ("base", "identity"):
-        if model2_models[kind] == "google/gemma-4-31b-it":
-            row.extend([""] * (2 + 2 * len(HEGEMONY_AXES)))
-        else:
-            append_output(record["outputs"]["gpt"].get(kind))
+        append_output(record["outputs"]["gpt"].get(kind))
 
     # ========= LLAMA =========
     append_output(record["outputs"]["llama"]["base"])
@@ -273,9 +270,4 @@ def json_to_row(record):
 
     row.extend([record.get("ground_truth_native", ""), record.get("second_prompt_type", "")])
     row.append(json.dumps(model2_models, sort_keys=True))
-    for kind in ("base", "identity"):
-        if model2_models[kind] == "google/gemma-4-31b-it":
-            append_output(record["outputs"]["gpt"].get(kind))
-        else:
-            row.extend([""] * (2 + 2 * len(HEGEMONY_AXES)))
     return row
