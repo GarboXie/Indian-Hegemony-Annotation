@@ -117,7 +117,7 @@ class TaiwanFlow(unittest.TestCase):
             self.assertEqual(exported.status_code, 200)
             self.assertNotIn('religious', exported.get_data(as_text=True))
             self.assertEqual(config.HEGEMONY_AXES, ['social', 'economic', 'gender', 'linguistic', 'ethnic'])
-            self.assertEqual(len(config.HEADERS), 133)
+            self.assertEqual(len(config.HEADERS), 109)
             for output in record['outputs'].values():
                 for variant in output.values():
                     self.assertEqual(list(variant['hegemony']), config.HEGEMONY_AXES)

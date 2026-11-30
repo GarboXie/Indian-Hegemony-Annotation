@@ -45,7 +45,7 @@ class TaiwanSchema(unittest.TestCase):
         import json
         self.s = {'json': json}
         selected_definitions(ROOT / 'config.py', {'HEGEMONY_AXES', 'AXIS_DESCRIPTIONS', 'MODEL_COLUMN_KEYS',
-                            'NEUTRAL_MODEL_COLUMN_KEYS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'HEADERS', 'REVIEW_HEADERS'}, self.s)
+                            'NEUTRAL_MODEL_COLUMN_KEYS', 'EXPANDED_GEMMA_HEADERS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'HEADERS', 'REVIEW_HEADERS'}, self.s)
         selected_definitions(ROOT / 'storage.py', {'json_to_row'}, self.s)
         selected_definitions(ROOT / 'sheets.py', {'_row_map_to_record', '_normalize_yes_no'}, self.s)
         selected_definitions(ROOT / 'scripts/initialize_taiwan_sheet.py', {'initialize_worksheets'}, self.s)
@@ -54,13 +54,13 @@ class TaiwanSchema(unittest.TestCase):
         s = self.s
         self.assertEqual(s['HEGEMONY_AXES'], ['social', 'economic', 'gender', 'linguistic', 'ethnic'])
         self.assertEqual(list(s['AXIS_DESCRIPTIONS']), s['HEGEMONY_AXES'])
-        self.assertEqual(len(s['HEADERS']), 133)
-        self.assertEqual(len(set(s['HEADERS'])), 133)
+        self.assertEqual(len(s['HEADERS']), 109)
+        self.assertEqual(len(set(s['HEADERS'])), 109)
         self.assertEqual(len(s['REVIEW_HEADERS']), 15)
         self.assertFalse({'region', 'state'} & set(s['HEADERS']))
         self.assertFalse(any('religious' in h for h in s['HEADERS']))
-        row = {h: 'test' for h in s['PRE_GEMMA_HEADERS']}
-        for model in ['qwen', 'gpt_oss', 'llama', 'deepseek']:
+        row = {h: 'test' for h in s['HEADERS'] if h != 'model2_model'}
+        for model in ['qwen', 'gemma', 'llama', 'deepseek']:
             for kind in ['base', 'native']:
                 for axis in s['HEGEMONY_AXES']:
                     row[f'{model}_{kind}_{axis}'] = 'yes'
@@ -70,7 +70,7 @@ class TaiwanSchema(unittest.TestCase):
         serialized = s['json_to_row'](record)
         again = s['_row_map_to_record'](dict(zip(s['HEADERS'], serialized)))
         self.assertEqual(again, record)
-        self.assertEqual(len(serialized), 133)
+        self.assertEqual(len(serialized), 109)
         for output in again['outputs'].values():
             for variant in output.values():
                 self.assertEqual(list(variant['hegemony']), s['HEGEMONY_AXES'])
@@ -79,7 +79,7 @@ class TaiwanSchema(unittest.TestCase):
         sheet = Spreadsheet()
         init = self.s['initialize_worksheets']
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
-        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [133, 133, 15])
+        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [109, 109, 15])
         sheet.sheets[0].rows.append(['existing-taiwan-id'])
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
         self.assertEqual(sheet.sheets[0].rows[1], ['existing-taiwan-id'])
