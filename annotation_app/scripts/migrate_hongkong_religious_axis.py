@@ -42,7 +42,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
-    from config import HEADERS
+    from config import PRE_GEMMA_HEADERS as HEADERS
     from sheets import _open_study_sheet, MAIN_SHEET, BACKUP_SHEET
 
     spreadsheet = _open_study_sheet()
