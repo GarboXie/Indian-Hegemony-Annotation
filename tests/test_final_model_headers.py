@@ -44,6 +44,8 @@ class FinalModelHeaders(unittest.TestCase):
                 for axis in self.s['HEGEMONY_AXES']:row[f'{prefix}_{kind}_{axis}']='yes'
         row['model2_model']=json.dumps({'base':'google/gemma-4-31b-it','identity':'google/gemma-4-31b-it'})
         row['second_prompt_type']='native'
+        for h in headers:
+            if h.endswith('_unintelligible'):row[h]='no'
         record=self.s['_row_map_to_record'](row)
         for internal,public in [('gemini','qwen'),('gpt','gemma'),('llama','gpt_oss'),('deepseek','deepseek')]:
             for kind,visible in [('base','base'),('identity','native')]:
@@ -58,12 +60,12 @@ class FinalModelHeaders(unittest.TestCase):
 
     def test_header_only_plan_preserves_every_data_cell(self):
         target=self.s['HEADERS'];old=self.s['GEMMA_ONLY_HEADERS']
-        values=[old, ['=SUM(1,2)']+['unchanged-'+str(i) for i in range(len(target)-1)],['short row']]
+        values=[old, ['=SUM(1,2)']+['unchanged-'+str(i) for i in range(len(old)-1)],['short row']]
         before=copy.deepcopy(values)
         requests=final_header_plan(SimpleNamespace(id=7,title='testing'),values,target)
         self.assertEqual(values,before)
-        self.assertEqual(len(requests),1)
-        update=requests[0]['updateCells']
+        self.assertEqual(len(requests),2)
+        update=requests[-1]['updateCells']
         self.assertEqual(update['start'],{'sheetId':7,'rowIndex':0,'columnIndex':0})
         self.assertEqual(update['fields'],'userEnteredValue')
         self.assertEqual(len(update['rows']),1)
@@ -90,6 +92,7 @@ class FinalModelHeaders(unittest.TestCase):
             def batch_update(self,body):
                 self.requests.extend(body['requests'])
                 for request in body['requests']:
+                    if 'appendDimension' in request:continue
                     update=request['updateCells'];sheet=next(s for s in self.tabs.values() if s.id==update['start']['sheetId'])
                     sheet.values[0]=[c['userEnteredValue']['stringValue'] for c in update['rows'][0]['values']]
         with tempfile.TemporaryDirectory() as tmp:
@@ -103,7 +106,7 @@ class FinalModelHeaders(unittest.TestCase):
             book.tabs['testing2'].values=copy.deepcopy(before['testing2'])
             backup=module.migrate(book,target,folder,True)
             self.assertEqual(json.loads(backup.read_text(encoding='utf-8'))['worksheets'],before)
-            self.assertEqual(len(book.requests),2)
+            self.assertEqual(len(book.requests),4)
             for n,s in book.tabs.items():self.assertEqual(s.values[1:],before[n][1:])
             self.assertIsNone(module.migrate(book,target,folder,True))
-            self.assertEqual(len(book.requests),2)
+            self.assertEqual(len(book.requests),4)

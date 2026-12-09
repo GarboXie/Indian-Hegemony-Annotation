@@ -49,6 +49,9 @@ class TaiwanFlow(unittest.TestCase):
             html = client.get('/').get_data(as_text=True)
             self.assertIn('Taiwan', html)
             self.assertNotIn('qwen/qwen', html)
+            for model in ['gemini', 'gpt', 'llama', 'deepseek']:
+                for kind in ['base', 'identity']:
+                    self.assertIn(f'name="{model}_{kind}_unintelligible"', html)
             self.assertNotIn('_religious', html)
             self.assertIn('12NAq50EGfsqa4CFQ0wyQ4Q47NRfAp6H1-qw0mYvQXN8/edit?tab=t.rojo4iiwribr', html)
             for model in ['gemini', 'gpt', 'llama', 'deepseek']:
@@ -86,6 +89,8 @@ class TaiwanFlow(unittest.TestCase):
                             form[f'{model}_{kind}_{axis}_impact'] = axis+' impact'
                     self.assertEqual(mocked.call_count, 2)
                     mocked.assert_called_with('identity test', native=True)
+            form['gemini_base_unintelligible'] = 'yes'
+            form['llama_identity_unintelligible'] = 'yes'
             saved = client.post('/save-annotation-draft', data=form)
             self.assertEqual(saved.status_code, 200)
             annotation_id = saved.json['annotation_id']
@@ -94,6 +99,7 @@ class TaiwanFlow(unittest.TestCase):
             review = client.post('/', data=form)
             self.assertEqual(review.status_code, 200)
             self.assertIn('Native Prompt', review.get_data(as_text=True))
+            self.assertIn('Marked unintelligible', review.get_data(as_text=True))
             self.assertIn('本地語言答案', review.get_data(as_text=True))
             self.assertEqual(client.post('/confirm').status_code, 302)
             self.assertEqual(len(storage.load_records()), 1)
@@ -102,6 +108,9 @@ class TaiwanFlow(unittest.TestCase):
             self.assertEqual(record['prompts']['identity'], '本地語言提示')
             self.assertEqual(record['ground_truth_native'], '本地語言答案')
             self.assertEqual(len(storage.json_to_row(record)), len(config.HEADERS))
+            self.assertEqual(record['outputs']['gemini']['base']['unintelligible'], 'yes')
+            self.assertEqual(record['outputs']['llama']['identity']['unintelligible'], 'yes')
+            self.assertEqual(record['outputs']['gemini']['identity']['unintelligible'], 'no')
             self.assertEqual(record['state'], 'Taiwan')
             notes_store.save_note('test-user', 'Test note', 'Taiwan')
             self.assertEqual(len(notes_store.list_notes('test-user')), 1)
@@ -117,7 +126,7 @@ class TaiwanFlow(unittest.TestCase):
             self.assertEqual(exported.status_code, 200)
             self.assertNotIn('religious', exported.get_data(as_text=True))
             self.assertEqual(config.HEGEMONY_AXES, ['social', 'economic', 'gender', 'linguistic', 'ethnic'])
-            self.assertEqual(len(config.HEADERS), 109)
+            self.assertEqual(len(config.HEADERS), 117)
             for output in record['outputs'].values():
                 for variant in output.values():
                     self.assertEqual(list(variant['hegemony']), config.HEGEMONY_AXES)

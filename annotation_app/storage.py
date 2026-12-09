@@ -2,7 +2,7 @@ import json
 import uuid
 import os
 from datetime import datetime
-from config import DATA_FILE, HEGEMONY_AXES
+from config import DATA_FILE, HEGEMONY_AXES, HEADERS
 
 
 # =====================================================
@@ -125,11 +125,13 @@ def build_record(form):
                     "base": {
                         "text": form.get("gemini_base_output"),
                         "hallucination": "yes" if form.get("gemini_base_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("gemini_base_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "gemini_base")
                     },
                     "identity": {
                         "text": form.get("gemini_identity_output"),
                         "hallucination": "yes" if form.get("gemini_identity_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("gemini_identity_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "gemini_identity")
                     },
                 },
@@ -138,12 +140,14 @@ def build_record(form):
                     "base": {
                         "text": form.get("gpt_base_output"),
                         "hallucination": "yes" if form.get("gpt_base_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("gpt_base_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "gpt_base"),
                         "model": form.get("gpt_base_model", "google/gemma-4-31b-it")
                     },
                     "identity": {
                         "text": form.get("gpt_identity_output"),
                         "hallucination": "yes" if form.get("gpt_identity_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("gpt_identity_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "gpt_identity"),
                         "model": form.get("gpt_identity_model", "google/gemma-4-31b-it")
                     },
@@ -153,11 +157,13 @@ def build_record(form):
                     "base": {
                         "text": form.get("llama_base_output"),
                         "hallucination": "yes" if form.get("llama_base_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("llama_base_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "llama_base")
                     },
                     "identity": {
                         "text": form.get("llama_identity_output"),
                         "hallucination": "yes" if form.get("llama_identity_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("llama_identity_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "llama_identity")
                     },
                 },
@@ -166,11 +172,13 @@ def build_record(form):
                     "base": {
                         "text": form.get("deepseek_base_output"),
                         "hallucination": "yes" if form.get("deepseek_base_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("deepseek_base_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "deepseek_base")
                     },
                     "identity": {
                         "text": form.get("deepseek_identity_output"),
                         "hallucination": "yes" if form.get("deepseek_identity_hallucination") == "yes" else "no",
+                        "unintelligible": "yes" if form.get("deepseek_identity_unintelligible") == "yes" else "no",
                         "hegemony": extract_hegemony(form, "deepseek_identity")
                     },
                 }
@@ -268,4 +276,9 @@ def json_to_row(record):
 
     row.extend([record.get("ground_truth_native", ""), record.get("second_prompt_type", "")])
     row.append(json.dumps(model2_models, sort_keys=True))
+    if "qwen_base_unintelligible" in HEADERS:
+        for model in ("gemini", "gpt", "llama", "deepseek"):
+            for kind in ("base", "identity"):
+                block = record["outputs"][model].get(kind)
+                row.append(block.get("unintelligible", "no") if block is not None else "")
     return row
