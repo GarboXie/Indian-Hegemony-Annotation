@@ -85,7 +85,7 @@
                 <td><strong>{{ "Native" if kind == "identity" and r.second_prompt_type == "native" else kind|capitalize }}</strong></td>
 
                 <td>
-                  <div class="markdown-output is-compact" data-markdown-static>{{- model_data[kind].text -}}</div>
+                  {% with output=model_data[kind] %}{% include "components/unintelligible_status.html" %}{% endwith %}<div class="markdown-output is-compact" data-markdown-static>{{- model_data[kind].text -}}</div>
                 </td>
 
                 <td>

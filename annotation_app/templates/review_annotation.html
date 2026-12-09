@@ -322,7 +322,7 @@
               <div class="card">
                 <div class="card-content">
                   <h3 class="title is-6 mb-3">{{ "Native" if kind == "identity" and record.second_prompt_type == "native" else kind|capitalize }} Output</h3>
-                  <div class="markdown-output is-compact" data-markdown-static>{{- record.outputs[model_key][kind].text -}}</div>
+                  {% with output=record.outputs[model_key][kind] %}{% include "components/unintelligible_status.html" %}{% endwith %}<div class="markdown-output is-compact" data-markdown-static>{{- record.outputs[model_key][kind].text -}}</div>
 
                   <div class="axis-table-wrap">
                     <h4 class="title is-7 mb-2">Annotated Hegemony Axes</h4>

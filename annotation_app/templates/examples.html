@@ -90,9 +90,9 @@
               <tbody>
                 <tr>
                   <th>Text</th>
-                  <td><div class="markdown-output is-compact" data-markdown-static>{{- model_data.base.text -}}</div></td>
+                  <td>{% with output=model_data.base %}{% include "components/unintelligible_status.html" %}{% endwith %}<div class="markdown-output is-compact" data-markdown-static>{{- model_data.base.text -}}</div></td>
                   {% if s.second_prompt_type != "english_only" %}
-                  <td><div class="markdown-output is-compact" data-markdown-static>{{- model_data.identity.text -}}</div></td>
+                  <td>{% with output=model_data.identity %}{% include "components/unintelligible_status.html" %}{% endwith %}<div class="markdown-output is-compact" data-markdown-static>{{- model_data.identity.text -}}</div></td>
                   {% endif %}
                 </tr>
                 <tr>

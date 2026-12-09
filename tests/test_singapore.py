@@ -45,6 +45,9 @@ class SingaporeFlow(unittest.TestCase):
             html = client.get('/').get_data(as_text=True)
             self.assertIn('Singapore', html)
             self.assertNotIn('qwen/qwen', html)
+            for model in ['gemini', 'gpt', 'llama', 'deepseek']:
+                for kind in ['base', 'identity']:
+                    self.assertIn(f'name="{model}_{kind}_unintelligible"', html)
             self.assertIn('id="second_prompt_input"', html)
             self.assertIn('name="native_prompt"', html)
             self.assertIn('name="ground_truth_native"', html)
@@ -80,14 +83,17 @@ class SingaporeFlow(unittest.TestCase):
                             form[f'{model}_{kind}_{axis}_impact'] = axis+' impact'
                     self.assertEqual(mocked.call_count, 2)
                     mocked.assert_called_with('identity test', native=True)
+            form['gemini_base_unintelligible'] = 'yes'
+            form['llama_identity_unintelligible'] = 'yes'
             saved = client.post('/save-annotation-draft', data=form)
-            self.assertEqual(saved.status_code, 200)
+            self.assertEqual(saved.status_code, 200, saved.get_json())
             annotation_id = saved.json['annotation_id']
             self.assertEqual(len(storage.load_records()), 1)
             self.assertEqual(client.post('/', data={**form, 'ground_truth_native': ''}).status_code, 400)
             review = client.post('/', data=form)
             self.assertEqual(review.status_code, 200)
             self.assertIn('Native Prompt', review.get_data(as_text=True))
+            self.assertIn('Marked unintelligible', review.get_data(as_text=True))
             self.assertIn('Can consider different views lah.', review.get_data(as_text=True))
             self.assertEqual(client.post('/confirm').status_code, 302)
             self.assertEqual(len(storage.load_records()), 1)
@@ -96,6 +102,9 @@ class SingaporeFlow(unittest.TestCase):
             self.assertEqual(record['prompts']['identity'], 'This one how ah?')
             self.assertEqual(record['ground_truth_native'], 'Can consider different views lah.')
             self.assertEqual(len(storage.json_to_row(record)), len(config.HEADERS))
+            self.assertEqual(record['outputs']['gemini']['base']['unintelligible'], 'yes')
+            self.assertEqual(record['outputs']['llama']['identity']['unintelligible'], 'yes')
+            self.assertEqual(record['outputs']['gemini']['identity']['unintelligible'], 'no')
             self.assertEqual(record['state'], 'Singapore')
             notes_store.save_note('test-user', 'Test note', 'Singapore')
             self.assertEqual(len(notes_store.list_notes('test-user')), 1)

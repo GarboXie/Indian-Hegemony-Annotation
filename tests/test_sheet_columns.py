@@ -50,8 +50,8 @@ class SheetColumns(unittest.TestCase):
         s = self.s
         old_row, expected = self.record()
         serialized = s['json_to_row'](expected)
-        self.assertEqual(len(serialized), 125)
-        self.assertEqual(len(set(s['HEADERS'])), 125)
+        self.assertEqual(len(serialized), 133)
+        self.assertEqual(len(set(s['HEADERS'])), 133)
         self.assertEqual(s['HEADERS'][3:5], ['base_prompt', 'native_prompt'])
         for prefix in ['qwen', 'gemma', 'gpt_oss', 'deepseek']:
             self.assertIn(prefix + '_base_output', s['HEADERS'])
