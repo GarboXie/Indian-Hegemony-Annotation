@@ -25,6 +25,8 @@ class FinalModelHeaders(unittest.TestCase):
             for n in ast.parse((ROOT/filename).read_text(encoding='utf-8')).body:
                 if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in names for t in n.targets):
                     nodes.append(n)
+                elif isinstance(n,ast.For) and isinstance(n.target,ast.Name) and n.target.id=='_model':
+                    nodes.append(n)
                 elif isinstance(n,ast.Expr) and ast.unparse(n).startswith('HEADERS.extend('):
                     nodes.append(n)
                 elif isinstance(n,ast.FunctionDef) and n.name in {'_row_map_to_record','_normalize_yes_no','json_to_row'}:
