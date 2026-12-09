@@ -26,7 +26,7 @@ Internal route/form identifiers remain compatible: `gemini` means Model 1,
 Public output column prefixes are `qwen`, `gemma`, `gpt_oss`, and `deepseek`.
 Model 3's internal `llama` slot maps to public `gpt_oss` columns. Existing sheets
 must run the explicit backed-up header migration below before reloading the app.
-The migration only renames header cells and verifies all data rows unchanged.
+The migration updates headers, appends eight unintelligible columns, and verifies all existing data cells unchanged.
 Historical answers retain their original content: a final-model column label
 does not retroactively establish the actual model version of an older answer.
 Start a fresh annotation after deploying the final models.
@@ -52,3 +52,18 @@ availability, account restrictions and balances require a server-side generation
 - https://openrouter.ai/google/gemma-4-31b-it
 - https://openrouter.ai/openai/gpt-oss-120b
 - https://openrouter.ai/deepseek/deepseek-v4-flash
+
+
+## Unintelligible answers
+
+Every Base and Native output has an independent Unintelligible checkbox. It does
+not delete the original answer or replace hallucination/axis labels. Saving drafts,
+submitting, reloading, expert review, peer review, examples and CSV export retain
+the flag. Generating a replacement answer clears that answer's checkbox only after
+a successful response. Existing annotations without a flag remain unmarked.
+
+The worksheet appends eight yes/no columns, such as qwen_base_unintelligible and
+gpt_oss_native_unintelligible. Existing cells retain their positions. English-only
+Singapore records leave the unused Native flag cells blank. Run the migration
+wrapper above before reloading. Blank flag cells on historical sheet rows mean
+unmarked, not a retrospective assessment of their intelligibility.
