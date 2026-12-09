@@ -40,7 +40,7 @@ def _ensure_sheet_headers(worksheet, headers):
 
     if headers == HEADERS and existing_headers:
         raise ValueError(
-            "Run annotation_app/scripts/migrate_gemma_headers.py to update Model 2 headers."
+            "Run annotation_app/scripts/migrate_final_model_headers.py --apply to update model headers."
         )
     identity_headers = [header.replace("native", "identity", 1) for header in headers]
     if existing_headers and existing_headers != identity_headers:
@@ -68,31 +68,34 @@ def _row_map_to_record(row_map: dict) -> dict:
     model2_models = {
         kind: models.get(kind, raw_model) for kind in ("base", "identity")
     }
-    for kind in ("base", "native"):
-        internal_kind = "identity" if kind == "native" else kind
-        for field in ["output", "hallucination"] + [
-            name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
-        ]:
-            gemma_key = f"gemma_{kind}_{field}"
-            if gemma_key not in row_map:
-                continue
-            value = row_map[gemma_key]
-            row_map[f"gpt_{internal_kind}_{field}"] = value
-            row_map[f"gpt_oss_{internal_kind}_{field}"] = value
-            row_map[f"model2_{internal_kind}_{field}"] = value
-    # Internally, the second output slot retains its name for existing drafts/reviews.
-    row_map = {
+    # Keep model slots distinct: gpt is Gemma (Model 2), llama is GPT-OSS (Model 3).
+    # Older sheets used gpt_oss for Model 2 and also contained llama columns.
+    source_row = {
         key.replace("_native_", "_identity_"): value for key, value in row_map.items()
     }
+    final_model3 = (
+        any(key.startswith("gpt_oss_") for key in source_row)
+        and not any(key.startswith("llama_") for key in source_row)
+    )
+    aliases = {
+        "gemini": ("qwen", "gemini", "model1"),
+        "gpt": ("gemma", "gpt", "model2") if final_model3 else ("gemma", "gpt_oss", "gpt", "model2"),
+        "llama": ("gpt_oss", "llama", "model3") if final_model3 else ("llama", "model3"),
+        "deepseek": ("deepseek", "model4"),
+    }
+    row_map = dict(source_row)
+    for model, candidates in aliases.items():
+        for kind in ("base", "identity"):
+            for field in ["output", "hallucination"] + [
+                name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
+            ]:
+                for candidate in candidates:
+                    key = f"{candidate}_{kind}_{field}"
+                    if key in source_row:
+                        row_map[f"{model}_{kind}_{field}"] = source_row[key]
+                        break
     if "native_prompt" in row_map:
         row_map["identity_prompt"] = row_map["native_prompt"]
-    # Preserve internal form/draft aliases while accepting all exported schemas.
-    row_map = dict(row_map)
-    for mapping in (NEUTRAL_MODEL_COLUMN_KEYS, MODEL_COLUMN_KEYS):
-        for internal, column_key in mapping.items():
-            for key, value in list(row_map.items()):
-                if key.startswith(column_key + "_"):
-                    row_map[internal + key[len(column_key):]] = value
     record = {
         "id": str(row_map.get("id", "")).strip(),
         "timestamp": row_map.get("timestamp", ""),

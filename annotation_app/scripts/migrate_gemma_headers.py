@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def main():
-    from config import HEADERS, PRE_GEMMA_HEADERS, EXPANDED_GEMMA_HEADERS
+    from config import GEMMA_ONLY_HEADERS as HEADERS, PRE_GEMMA_HEADERS, EXPANDED_GEMMA_HEADERS
     from sheets import MAIN_SHEET, BACKUP_SHEET, _worksheet
     from model2_sheet_schema import migration_plan
 
