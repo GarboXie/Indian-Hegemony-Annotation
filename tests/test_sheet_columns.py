@@ -53,7 +53,7 @@ class SheetColumns(unittest.TestCase):
         self.assertEqual(len(serialized), 125)
         self.assertEqual(len(set(s['HEADERS'])), 125)
         self.assertEqual(s['HEADERS'][3:5], ['base_prompt', 'native_prompt'])
-        for prefix in ['qwen', 'gemma', 'llama', 'deepseek']:
+        for prefix in ['qwen', 'gemma', 'gpt_oss', 'deepseek']:
             self.assertIn(prefix + '_base_output', s['HEADERS'])
             self.assertIn(prefix + '_native_ethnic_impact', s['HEADERS'])
         for headers in [s['HEADERS'], s['REVIEW_HEADERS']]:

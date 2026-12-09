@@ -23,13 +23,13 @@ the annotator. Temperature and hard token limits remain unspecified.
 
 Internal route/form identifiers remain compatible: `gemini` means Model 1,
 `gpt` means Model 2, `llama` means Model 3, and `deepseek` means Model 4.
-Existing worksheet headers and stored answers are not renamed or rewritten by
-this update. In particular, legacy `llama_*` columns now receive newly generated
-Model 3 GPT-OSS answers. Column names do not establish the model of historical
-answers. New JSONL records carry the updated model mapping and configuration
-version. Historical sheet rows without model metadata must not be retroactively
-assumed to use the final model list. Start a fresh annotation after deployment
-to avoid mixing earlier outputs with final-model outputs in a saved draft.
+Public output column prefixes are `qwen`, `gemma`, `gpt_oss`, and `deepseek`.
+Model 3's internal `llama` slot maps to public `gpt_oss` columns. Existing sheets
+must run the explicit backed-up header migration below before reloading the app.
+The migration only renames header cells and verifies all data rows unchanged.
+Historical answers retain their original content: a final-model column label
+does not retroactively establish the actual model version of an older answer.
+Start a fresh annotation after deploying the final models.
 
 ## Deploy
 
@@ -38,10 +38,11 @@ In each portal's own PythonAnywhere Bash console, run:
 ```bash
 cd ~/Indian-Hegemony-Annotation
 git pull --ff-only
+bash annotation_app/scripts/migrate_final_model_headers.sh
 ```
 
-Reload that portal's web app and choose Fresh Annotate. No header migration is
-required. Test both Base and Native generation with all four blind model buttons.
+Reload that portal's web app and choose Fresh Annotate. The same command updates testing and testing2 after preflight and a private backup.
+It leaves testreview unchanged because that tab has no model-specific columns. Test both Base and Native generation with all four blind model buttons.
 Automated checks mock provider requests and do not spend API credits. Live model
 availability, account restrictions and balances require a server-side generation test.
 

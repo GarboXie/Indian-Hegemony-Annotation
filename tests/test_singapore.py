@@ -112,6 +112,8 @@ class SingaporeFlow(unittest.TestCase):
             self.assertIn('religious', exported.get_data(as_text=True))
             self.assertIn('ethnic', exported.get_data(as_text=True))
             self.assertIn('qwen_base_output', exported.get_data(as_text=True))
+            self.assertIn('gpt_oss_base_output', exported.get_data(as_text=True))
+            self.assertNotIn('llama_base_output', exported.get_data(as_text=True))
             self.assertNotIn('region', exported.get_data(as_text=True).splitlines()[0].split(','))
             self.assertNotIn('state', exported.get_data(as_text=True).splitlines()[0].split(','))
 
