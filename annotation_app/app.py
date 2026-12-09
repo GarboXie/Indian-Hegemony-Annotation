@@ -1638,7 +1638,7 @@ def admin_delete():
 @app.route("/generate/gemini", methods=["POST"])
 @login_required
 def generate_qwen():
-    print("QWEN called")
+    print("Qwen3.5-122B-A10B called")
     data = request.get_json(silent=True) or {}
     prompt = data.get("prompt", "").strip()
 
@@ -1668,7 +1668,7 @@ def generate_gemma():
 @app.route("/generate/llama", methods=["POST"])
 @login_required
 def generate_llama():
-    print("LLAMA 4 MAVERICK called")
+    print("GPT-OSS-120B called")
     data = request.get_json(silent=True) or {}
     prompt = data.get("prompt", "").strip()
 
@@ -1683,7 +1683,7 @@ def generate_llama():
 @app.route("/generate/deepseek", methods=["POST"])
 @login_required
 def generate_deepseek():
-    print("DEEPSEEK V3.2 called")
+    print("DEEPSEEK-V4-Flash called")
     data = request.get_json(silent=True) or {}
     prompt = data.get("prompt", "").strip()
 
