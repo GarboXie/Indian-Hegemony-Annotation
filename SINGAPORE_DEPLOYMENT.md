@@ -4,6 +4,16 @@ Deploy the `singapore-zone-portal` branch in a separate checkout and web applica
 Do not reload or repoint the Mainland China application. Never copy Pilot annotations,
 registered accounts, review assignments, databases or drafts into this deployment.
 
+## English and Singlish annotation
+
+New annotations include an English base prompt and ground truth, plus a Singlish
+native prompt and ground truth. All four models generate both outputs. Native
+requests use `Answer in no more than 150 words in Singlish.`; base requests retain
+the English system prompt. Existing English-only records and drafts remain in
+their original single-prompt format when loaded or reviewed. Use Fresh Annotate
+to start a new bilingual annotation. Existing native spreadsheet columns are
+reused, so this update needs no worksheet migration.
+
 ## Persistent storage
 
 Set `SINGAPORE_DATA_ROOT` to a dedicated persistent directory. All runtime data is

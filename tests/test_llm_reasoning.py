@@ -80,6 +80,7 @@ class LLMReasoning(unittest.TestCase):
 
 
     def test_native_language_and_word_limit_reach_all_four_models(self):
+        self.assertEqual(self.language, "Singlish")
         for function, groq in (
             ("generate_qwen_output", True),
             ("generate_gemma_output", False),
@@ -105,7 +106,7 @@ class LLMReasoning(unittest.TestCase):
                            else post.call_args.kwargs["json"])
                 self.assertEqual(payload["messages"][0], {
                     "role": "system",
-                    "content": "Answer in no more than 150 words in English.",
+                    "content": f"Answer in no more than 150 words in {self.language}.",
                 })
                 self.assertEqual(payload["messages"][1]["content"], "Native prompt")
 

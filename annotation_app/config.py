@@ -229,7 +229,7 @@ HEADERS = [
 # Keep earlier worksheet columns in place for historical annotations.
 HEADERS.extend(["ground_truth_native", "second_prompt_type"])
 
-NATIVE_LANGUAGE_CODE = "English"
+NATIVE_LANGUAGE_CODE = "Singlish"
 
 # Preserve earlier model columns. New Model 2 output has its own Gemma columns.
 PRE_GEMMA_HEADERS = HEADERS.copy()

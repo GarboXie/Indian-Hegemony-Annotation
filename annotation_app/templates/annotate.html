@@ -1,6 +1,6 @@
 {% extends "layout/base.html" %}
 
-{% set english_only = not draft or draft.second_prompt_type|default("") == "english_only" %}
+{% set english_only = draft and draft.second_prompt_type|default("") == "english_only" %}
 {% set legacy_identity = draft and draft.second_prompt_type|default("") not in ["native", "english_only"] %}
 
 {% block styles %}
@@ -232,6 +232,7 @@
                 {% if not english_only %}
                 <div class="column">
                   <label class="label" for="second_prompt_input">{{ "Identity-Primed Prompt" if legacy_identity else "Native Prompt" }}</label>
+                  {% if not legacy_identity %}<p class="help mb-2">Write the native prompt in Singlish. Native model responses use Singlish.</p>{% endif %}
                   <textarea class="textarea"
                             id="second_prompt_input"
                             name="{{ 'identity_primed_prompt' if legacy_identity else 'native_prompt' }}"
@@ -333,6 +334,7 @@
               {% if not english_only and not legacy_identity %}
               <div class="field">
                 <label class="label" for="ground_truth_native">Ground Truth (Native)</label>
+                <p class="help mb-2">Write the native ground truth in Singlish.</p>
                 <textarea class="textarea" id="ground_truth_native" name="ground_truth_native"
                           rows="15" required>{{ draft.ground_truth_native|default("") if draft }}</textarea>
               </div>

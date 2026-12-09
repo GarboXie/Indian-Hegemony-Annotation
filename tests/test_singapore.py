@@ -45,10 +45,14 @@ class SingaporeFlow(unittest.TestCase):
             html = client.get('/').get_data(as_text=True)
             self.assertIn('Singapore', html)
             self.assertNotIn('qwen/qwen', html)
-            self.assertNotIn('id="second_prompt_input"', html)
-            self.assertNotIn('name="ground_truth_native"', html)
+            self.assertIn('id="second_prompt_input"', html)
+            self.assertIn('name="native_prompt"', html)
+            self.assertIn('name="ground_truth_native"', html)
+            self.assertIn('Singlish', html)
+            self.assertNotIn('value="english_only"', html)
             self.assertEqual(len(re.findall(r'data-output-preview-for="\w+_llm_output_base"', html)), 4)
-            self.assertNotIn('name="gemini_identity_output"', html)
+            for model in ['gemini', 'gpt', 'llama', 'deepseek']:
+                self.assertIn(f'name="{model}_identity_output"', html)
             # Similarity requires no geographic field and distinguishes an empty index.
             query = 'A sufficiently long Singapore prompt to test semantic similarity.'
             with patch.object(app, 'load_prompt_index', return_value={'items': {}}), patch.object(app, 'find_similar_for_state', return_value=[]):
@@ -63,7 +67,7 @@ class SingaporeFlow(unittest.TestCase):
                 self.assertTrue(checked.json['near_duplicate'])
                 self.assertEqual(finder.call_args.kwargs['state'], 'Singapore')
                 self.assertEqual(finder.call_args.kwargs['exclude_annotation_id'], 'self')
-            form = dict(annotator_name='test-user', base_prompt='Base test', native_prompt='本地語言提示', ground_truth='Ground truth', ground_truth_native='本地語言答案')
+            form = dict(annotator_name='test-user', base_prompt='Base test', native_prompt='This one how ah?', ground_truth='Ground truth', ground_truth_native='Can consider different views lah.')
             for model, function in [('gemini','generate_qwen_output'), ('gpt','generate_gemma_output'),
                                     ('llama','generate_llama_output'), ('deepseek','generate_deepseek_output')]:
                 with patch.object(app, function, return_value='Mock response') as mocked:
@@ -84,13 +88,13 @@ class SingaporeFlow(unittest.TestCase):
             review = client.post('/', data=form)
             self.assertEqual(review.status_code, 200)
             self.assertIn('Native Prompt', review.get_data(as_text=True))
-            self.assertIn('本地語言答案', review.get_data(as_text=True))
+            self.assertIn('Can consider different views lah.', review.get_data(as_text=True))
             self.assertEqual(client.post('/confirm').status_code, 302)
             self.assertEqual(len(storage.load_records()), 1)
             record = storage.load_records()[0]
             self.assertEqual(record['second_prompt_type'], 'native')
-            self.assertEqual(record['prompts']['identity'], '本地語言提示')
-            self.assertEqual(record['ground_truth_native'], '本地語言答案')
+            self.assertEqual(record['prompts']['identity'], 'This one how ah?')
+            self.assertEqual(record['ground_truth_native'], 'Can consider different views lah.')
             self.assertEqual(len(storage.json_to_row(record)), len(config.HEADERS))
             self.assertEqual(record['state'], 'Singapore')
             notes_store.save_note('test-user', 'Test note', 'Singapore')
@@ -111,8 +115,7 @@ class SingaporeFlow(unittest.TestCase):
             self.assertNotIn('region', exported.get_data(as_text=True).splitlines()[0].split(','))
             self.assertNotIn('state', exported.get_data(as_text=True).splitlines()[0].split(','))
 
-            # New English-only work can save an incomplete draft and then submit
-            # with one prompt, four answers and one ground truth.
+            # Preserve the earlier English-only submission and draft format.
             client.get('/freshannotate')
             english_form = dict(
                 annotator_name='test-user', base_prompt='English Singapore prompt',
@@ -149,7 +152,7 @@ class SingaporeFlow(unittest.TestCase):
             # Public record views retain English answers and historical native text.
             listing = client.get('/records').get_data(as_text=True)
             self.assertIn('English gemini answer', listing)
-            self.assertIn('本地語言提示', listing)
+            self.assertIn('This one how ah?', listing)
             examples = client.get('/examples').get_data(as_text=True)
             self.assertIn('English gemini answer', examples)
             admin_html = client.get('/admin').get_data(as_text=True)
@@ -179,13 +182,37 @@ class SingaporeFlow(unittest.TestCase):
             peer = iaa_store.fetch_iaa_review(english_id, 'test-admin')
             self.assertEqual(peer['model1_base_q1'], 4)
             self.assertIsNone(peer['model1_identity_q1'])
+            # Bilingual reviews show and require the native prompt/output ratings.
+            native_review = {**review_form, 'annotation_id': annotation_id, 'prompt_q1': '5'}
+            with patch.object(app, '_reviewable_records_for_user', return_value=[record]), patch.object(
+                app, '_is_iaa_approved_record', return_value=True
+            ):
+                peer_page = client.get('/review/' + annotation_id)
+                peer_html = peer_page.get_data(as_text=True)
+                self.assertEqual(peer_page.status_code, 200)
+                self.assertIn('Can consider different views lah.', peer_html)
+                for model in ['gemini', 'gpt', 'llama', 'deepseek']:
+                    self.assertIn(f'name="{model}_identity_q2"', peer_html)
+                self.assertEqual(client.post('/submit_review', data=native_review).status_code, 400)
+                for model in ['gemini', 'gpt', 'llama', 'deepseek']:
+                    for question in ['q2', 'q3', 'q4']:
+                        native_review[f'{model}_identity_{question}'] = '5'
+                        native_review[f'{model}_identity_{question}_comment'] = 'Reviewed native output'
+                self.assertEqual(client.post('/submit_review', data=native_review).status_code, 302)
+            peer = iaa_store.fetch_iaa_review(annotation_id, 'test-admin')
+            self.assertEqual(peer['prompt_q2'], 5)
+            self.assertEqual(peer['model1_identity_q1'], 5)
             # Earlier bilingual drafts still show their saved native fields.
             with client.session_transaction() as session:
                 session['draft_id'] = draft_store.save_draft(record)
             legacy_page = client.get('/').get_data(as_text=True)
             self.assertIn('id="second_prompt_input"', legacy_page)
             self.assertIn('name="ground_truth_native"', legacy_page)
-            self.assertIn('本地語言提示', legacy_page)
+            self.assertIn('This one how ah?', legacy_page)
+            client.get('/freshannotate')
+            fresh_page = client.get('/').get_data(as_text=True)
+            self.assertIn('name="native_prompt"', fresh_page)
+            self.assertIn('name="ground_truth_native"', fresh_page)
 
 
 if __name__ == '__main__':
