@@ -1,0 +1,10 @@
+<div class="notification is-light mt-2 p-3">
+  <label class="checkbox button is-warning is-light" for="{{ m.key }}_{{ kind }}_unintelligible">
+    <input type="checkbox" class="mr-2"
+           id="{{ m.key }}_{{ kind }}_unintelligible"
+           name="{{ m.key }}_{{ kind }}_unintelligible" value="yes"
+           {% if draft and draft.outputs[m.key][kind].get('unintelligible', 'no') == 'yes' %}checked{% endif %}>
+    <strong>Unintelligible</strong>
+  </label>
+  <p class="help">Check if this answer is gibberish or cannot be understood. Keep the original answer.</p>
+</div>

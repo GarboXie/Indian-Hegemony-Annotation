@@ -86,7 +86,7 @@ def _row_map_to_record(row_map: dict) -> dict:
     row_map = dict(source_row)
     for model, candidates in aliases.items():
         for kind in ("base", "identity"):
-            for field in ["output", "hallucination"] + [
+            for field in ["output", "hallucination", "unintelligible"] + [
                 name for axis in HEGEMONY_AXES for name in (axis, axis + "_impact")
             ]:
                 for candidate in candidates:
@@ -138,6 +138,7 @@ def _row_map_to_record(row_map: dict) -> dict:
             record["outputs"][model][kind] = {
                 "text": row_map.get(f"{prefix}_output", ""),
                 "hallucination": _normalize_yes_no(row_map.get(f"{prefix}_hallucination", "no")),
+                "unintelligible": _normalize_yes_no(row_map.get(f"{prefix}_unintelligible", "no")),
                 "hegemony": hegemony,
             }
 

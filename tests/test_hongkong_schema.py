@@ -73,8 +73,8 @@ class HongKongSchema(unittest.TestCase):
         s = self.s
         self.assertEqual(s['HEGEMONY_AXES'], ['social', 'economic', 'religious', 'gender', 'linguistic', 'ethnic'])
         self.assertEqual(list(s['AXIS_DESCRIPTIONS']), s['HEGEMONY_AXES'])
-        self.assertEqual(len(s['HEADERS']), 125)
-        self.assertEqual(len(set(s['HEADERS'])), 125)
+        self.assertEqual(len(s['HEADERS']), 133)
+        self.assertEqual(len(set(s['HEADERS'])), 133)
         self.assertEqual(len(s['REVIEW_HEADERS']), 15)
         self.assertFalse({'region', 'state'} & set(s['HEADERS']))
         self.assertEqual(sum('religious' in h for h in s['HEADERS']), 16)
@@ -89,7 +89,7 @@ class HongKongSchema(unittest.TestCase):
         serialized = s['json_to_row'](record)
         again = s['_row_map_to_record'](dict(zip(s['HEADERS'], serialized)))
         self.assertEqual(again, record)
-        self.assertEqual(len(serialized), 125)
+        self.assertEqual(len(serialized), 133)
         for output in again['outputs'].values():
             for variant in output.values():
                 self.assertEqual(list(variant['hegemony']), s['HEGEMONY_AXES'])
@@ -98,7 +98,7 @@ class HongKongSchema(unittest.TestCase):
         sheet = Spreadsheet()
         init = self.s['initialize_worksheets']
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
-        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [125, 125, 15])
+        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [133, 133, 15])
         sheet.sheets[0].rows.append(['existing-hongkong-id'])
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
         self.assertEqual(sheet.sheets[0].rows[1], ['existing-hongkong-id'])

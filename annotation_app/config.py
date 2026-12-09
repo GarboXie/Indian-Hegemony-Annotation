@@ -121,3 +121,11 @@ HEADERS = [
     else "gpt_oss_" + header[len("llama_"):] if header.startswith("llama_")
     else header for header in HEADERS
 ]
+
+
+# Append quality flags without moving any existing annotation columns.
+HEADERS.extend([
+    f"{model}_{kind}_unintelligible"
+    for model in ("qwen", "gemma", "gpt_oss", "deepseek")
+    for kind in ("base", "native")
+])

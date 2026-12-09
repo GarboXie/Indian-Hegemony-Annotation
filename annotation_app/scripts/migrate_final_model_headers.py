@@ -1,4 +1,4 @@
-"""Rename final model headers on testing/testing2, preserving all data rows."""
+"""Update model headers and append quality flags, preserving all existing cells."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -43,10 +43,12 @@ def migrate(spreadsheet, headers, backup_dir, apply=False):
     spreadsheet.batch_update({"requests": requests})
     for ws, before in plans:
         actual = ws.get_all_values(value_render_option="FORMULA")
-        if not actual or actual[0] != headers or actual[1:] != before[1:]:
+        before_rows = [row + [""] * (len(headers) - len(row)) for row in before[1:]]
+        actual_rows = [row + [""] * (len(headers) - len(row)) for row in actual[1:]]
+        if not actual or actual[0] != headers or actual_rows != before_rows:
             raise RuntimeError(f"{ws.title}: verification failed; private backup: {backup}")
     print(f"Backup saved privately: {backup}")
-    print("Migration verified: qwen, gemma, gpt_oss, deepseek headers; all data rows unchanged.")
+    print("Migration verified: model headers and unintelligible columns; all existing data cells unchanged.")
     return backup
 
 
