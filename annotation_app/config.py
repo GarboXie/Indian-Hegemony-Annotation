@@ -110,3 +110,12 @@ HEADERS = [
     else header for header in PRE_GEMMA_HEADERS
 ]
 HEADERS.extend(["model2_model"])
+
+
+# Public columns follow the final models. Internal draft/form aliases stay stable.
+GEMMA_ONLY_HEADERS = HEADERS.copy()
+HEADERS = [
+    "qwen_" + header[len("gemini_"):] if header.startswith("gemini_")
+    else "gpt_oss_" + header[len("llama_"):] if header.startswith("llama_")
+    else header for header in HEADERS
+]

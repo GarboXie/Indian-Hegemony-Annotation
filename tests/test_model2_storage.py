@@ -14,7 +14,7 @@ class Model2Storage(unittest.TestCase):
     def setUp(self):
         self.scope = {"json": json, "datetime": datetime, "uuid": uuid, "print": lambda *args: None}
         names = {
-            "HEADERS", "EXPANDED_GEMMA_HEADERS", "PRE_GEMMA_HEADERS", "GEMMA_HEADERS", "LEGACY_HEADERS",
+            "HEADERS", "EXPANDED_GEMMA_HEADERS", "PRE_GEMMA_HEADERS", "GEMMA_HEADERS", "GEMMA_ONLY_HEADERS", "LEGACY_HEADERS",
             "NEUTRAL_HEADERS", "MODEL_COLUMN_KEYS", "NEUTRAL_MODEL_COLUMN_KEYS",
             "HEGEMONY_AXES",
         }
@@ -37,6 +37,8 @@ class Model2Storage(unittest.TestCase):
                 }:
                     nodes.append(node)
             exec(compile(ast.Module(body=nodes, type_ignores=[]), filename, "exec"), self.scope)
+
+        self.scope["HEADERS"] = self.scope["GEMMA_ONLY_HEADERS"]
 
     def test_new_and_mixed_generation_use_separate_columns(self):
         for old_native in (False, True):
