@@ -1,0 +1,53 @@
+# Final study model configuration
+
+All four portals use the same model order and OpenRouter endpoint:
+
+| Blind label | Model ID | Credential lookup |
+| --- | --- | --- |
+| Model 1 | `qwen/qwen3.5-122b-a10b` | `OPENROUTER_QWEN_API_KEY`, otherwise existing `OPENROUTER_GEMMA_API_KEY` |
+| Model 2 | `google/gemma-4-31b-it` | existing `OPENROUTER_GEMMA_API_KEY` |
+| Model 3 | `openai/gpt-oss-120b` | `OPENROUTER_GPT_OSS_API_KEY`, otherwise existing `OPENROUTER_LLAMA_API_KEY` |
+| Model 4 | `deepseek/deepseek-v4-flash` | existing `OPENROUTER_DEEPSEEK_API_KEY` |
+
+Qwen no longer uses Groq. Never put a Groq key into an OpenRouter setting.
+Credential reuse does not guarantee available credits or permission to invoke
+every model. A provider error never switches to a different study model.
+Dedicated keys are optional in the portal's ignored private apikeys.json file.
+The Singapore, Taiwan and Hong Kong branches also accept their usual regional
+environment prefixes followed by the new setting names. Never commit or print keys.
+
+Base answers remain English. Native answers retain each portal's configured
+language, including Singlish for Singapore. Every model receives the existing
+150-word instruction and reasoning enabled. Only final answer content reaches
+the annotator. Temperature and hard token limits remain unspecified.
+
+Internal route/form identifiers remain compatible: `gemini` means Model 1,
+`gpt` means Model 2, `llama` means Model 3, and `deepseek` means Model 4.
+Existing worksheet headers and stored answers are not renamed or rewritten by
+this update. In particular, legacy `llama_*` columns now receive newly generated
+Model 3 GPT-OSS answers. Column names do not establish the model of historical
+answers. New JSONL records carry the updated model mapping and configuration
+version. Historical sheet rows without model metadata must not be retroactively
+assumed to use the final model list. Start a fresh annotation after deployment
+to avoid mixing earlier outputs with final-model outputs in a saved draft.
+
+## Deploy
+
+In each portal's own PythonAnywhere Bash console, run:
+
+```bash
+cd ~/Indian-Hegemony-Annotation
+git pull --ff-only
+```
+
+Reload that portal's web app and choose Fresh Annotate. No header migration is
+required. Test both Base and Native generation with all four blind model buttons.
+Automated checks mock provider requests and do not spend API credits. Live model
+availability, account restrictions and balances require a server-side generation test.
+
+## Provider references (verified December 9, 2026)
+
+- https://openrouter.ai/qwen/qwen3.5-122b-a10b
+- https://openrouter.ai/google/gemma-4-31b-it
+- https://openrouter.ai/openai/gpt-oss-120b
+- https://openrouter.ai/deepseek/deepseek-v4-flash

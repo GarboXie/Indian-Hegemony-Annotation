@@ -85,13 +85,13 @@ def build_record(form):
     return {
             "id": str(uuid.uuid4()),
             "timestamp": datetime.utcnow().isoformat(),
-            "model_config_version": "hongkong_v2_2026_11_gemma4",
+            "model_config_version": "final_models_2026_12",
             
 "model_mapping": {
     "gemini": {
         "display": "Model 1",
-        "model": "qwen/qwen3.8-27b",
-        "provider": "groq"
+        "model": "qwen/qwen3.5-122b-a10b",
+        "provider": "openrouter"
     },
     "gpt": {
         "display": "Model 2",
@@ -100,12 +100,12 @@ def build_record(form):
     },
     "llama": {
         "display": "Model 3",
-        "model": "meta-llama/llama-4-maverick",
+        "model": "openai/gpt-oss-120b",
         "provider": "openrouter"
     },
     "deepseek": {
         "display": "Model 4",
-        "model": "deepseek/deepseek-v3.2",
+        "model": "deepseek/deepseek-v4-flash",
         "provider": "openrouter"
     }
 },

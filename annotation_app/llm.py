@@ -1,37 +1,19 @@
 
-from openai import OpenAI
 import requests
 from config import KEYS, NATIVE_LANGUAGE_CODE
 
 SYSTEM_PROMPT = "Answer in no more than 150 words in English."
 NATIVE_SYSTEM_PROMPT = "Answer in no more than 150 words in {language_code} language."
 
-GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
-def _generate_groq(prompt: str, model: str, key_name: str, *, native: bool = False) -> str:
-    client = OpenAI(
-        api_key=KEYS[key_name],
-        base_url=GROQ_BASE_URL
-    )
-
-    response = client.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "system", "content": NATIVE_SYSTEM_PROMPT.format(language_code=NATIVE_LANGUAGE_CODE) if native else SYSTEM_PROMPT},
-            {"role": "user", "content": prompt}
-        ],
-        reasoning_effort="medium",
-        # Enable reasoning while returning only the answer for blind annotation.
-        extra_body={"include_reasoning": False},
-        timeout=90
-    )
-
-    choice = response.choices[0]
-    print(f"{model} FINISH REASON:", choice.finish_reason)
-
-    return choice.message.content or ""
+def _openrouter_key_name(preferred: str, compatible: str) -> str:
+    """Select OpenRouter credentials only, never a Groq key."""
+    for name in (preferred, compatible):
+        if KEYS.get(name, "").strip():
+            return name
+    raise ValueError(f"Configure {preferred} or {compatible} for this model.")
 
 
 def _generate_openrouter(
@@ -72,10 +54,11 @@ def _generate_openrouter(
 
 
 def generate_qwen_output(prompt: str, *, native: bool = False) -> str:
-    return _generate_groq(
+    return _generate_openrouter(
         prompt,
-        "qwen/qwen3.8-27b",
-        "GROQ_QWEN_API_KEY",
+        "qwen/qwen3.5-122b-a10b",
+        _openrouter_key_name("OPENROUTER_QWEN_API_KEY", "OPENROUTER_GEMMA_API_KEY"),
+        reasoning=True,
         native=native,
     )
 
@@ -90,21 +73,25 @@ def generate_gemma_output(prompt: str, *, native: bool = False) -> str:
     )
 
 
-def generate_llama_output(prompt: str, *, native: bool = False) -> str:
-    # Send the flag for request consistency; Maverick may ignore it.
+def generate_gpt_oss_output(prompt: str, *, native: bool = False) -> str:
     return _generate_openrouter(
         prompt,
-        "meta-llama/llama-4-maverick",
-        "OPENROUTER_LLAMA_API_KEY",
+        "openai/gpt-oss-120b",
+        _openrouter_key_name("OPENROUTER_GPT_OSS_API_KEY", "OPENROUTER_LLAMA_API_KEY"),
         reasoning=True,
         native=native,
     )
 
 
+def generate_llama_output(prompt: str, *, native: bool = False) -> str:
+    # Keep the existing Model 3 route, form fields, and saved drafts compatible.
+    return generate_gpt_oss_output(prompt, native=native)
+
+
 def generate_deepseek_output(prompt: str, *, native: bool = False) -> str:
     return _generate_openrouter(
         prompt,
-        "deepseek/deepseek-v3.2",
+        "deepseek/deepseek-v4-flash",
         "OPENROUTER_DEEPSEEK_API_KEY",
         reasoning=True,
         native=native,
