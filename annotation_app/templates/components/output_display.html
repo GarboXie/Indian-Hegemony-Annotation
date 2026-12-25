@@ -1,0 +1,4 @@
+{% include "components/unintelligible_status.html" %}
+{% set spans = output.get('unintelligible_spans', []) %}
+{% if spans %}<p class="help has-text-danger mb-2">Red passages are marked unintelligible. Assess the remaining text as usual.</p>{% endif %}
+<div class="markdown-output is-compact" {% if spans %}data-quality-display='{{ spans|tojson }}'{% else %}data-markdown-static{% endif %}>{{- output.text -}}</div>

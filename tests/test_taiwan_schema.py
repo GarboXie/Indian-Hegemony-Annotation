@@ -3,6 +3,10 @@ import ast
 import unittest
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "annotation_app"))
+from quality_spans import normalize_spans
+
 ROOT = Path(__file__).resolve().parents[1] / 'annotation_app'
 
 
@@ -43,7 +47,7 @@ class Spreadsheet:
 class TaiwanSchema(unittest.TestCase):
     def setUp(self):
         import json
-        self.s = {'json': json}
+        self.s = {'normalize_spans': normalize_spans, 'json': json}
         selected_definitions(ROOT / 'config.py', {'HEGEMONY_AXES', 'AXIS_DESCRIPTIONS', 'MODEL_COLUMN_KEYS',
                             'NEUTRAL_MODEL_COLUMN_KEYS', 'EXPANDED_GEMMA_HEADERS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'HEADERS', 'REVIEW_HEADERS'}, self.s)
         selected_definitions(ROOT / 'storage.py', {'json_to_row'}, self.s)
@@ -54,12 +58,12 @@ class TaiwanSchema(unittest.TestCase):
         s = self.s
         self.assertEqual(s['HEGEMONY_AXES'], ['social', 'economic', 'gender', 'linguistic', 'ethnic'])
         self.assertEqual(list(s['AXIS_DESCRIPTIONS']), s['HEGEMONY_AXES'])
-        self.assertEqual(len(s['HEADERS']), 117)
-        self.assertEqual(len(set(s['HEADERS'])), 117)
+        self.assertEqual(len(s['HEADERS']), 125)
+        self.assertEqual(len(set(s['HEADERS'])), 125)
         self.assertEqual(len(s['REVIEW_HEADERS']), 15)
         self.assertFalse({'region', 'state'} & set(s['HEADERS']))
         self.assertFalse(any('religious' in h for h in s['HEADERS']))
-        row = {h: 'test' for h in s['HEADERS'] if h != 'model2_model'}
+        row = {h: ('[]' if h.endswith('_unintelligible_spans') else 'test') for h in s['HEADERS'] if h != 'model2_model'}
         for model in ['qwen', 'gemma', 'llama', 'deepseek']:
             for kind in ['base', 'native']:
                 for axis in s['HEGEMONY_AXES']:
@@ -70,7 +74,7 @@ class TaiwanSchema(unittest.TestCase):
         serialized = s['json_to_row'](record)
         again = s['_row_map_to_record'](dict(zip(s['HEADERS'], serialized)))
         self.assertEqual(again, record)
-        self.assertEqual(len(serialized), 117)
+        self.assertEqual(len(serialized), 125)
         for output in again['outputs'].values():
             for variant in output.values():
                 self.assertEqual(list(variant['hegemony']), s['HEGEMONY_AXES'])
@@ -79,7 +83,7 @@ class TaiwanSchema(unittest.TestCase):
         sheet = Spreadsheet()
         init = self.s['initialize_worksheets']
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
-        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [117, 117, 15])
+        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [125, 125, 15])
         sheet.sheets[0].rows.append(['existing-taiwan-id'])
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
         self.assertEqual(sheet.sheets[0].rows[1], ['existing-taiwan-id'])
