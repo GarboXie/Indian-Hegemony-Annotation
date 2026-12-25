@@ -4,6 +4,10 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "annotation_app"))
+from quality_spans import normalize_spans
 import sys
 import tempfile
 import unittest
@@ -16,7 +20,7 @@ from final_model_sheet_schema import final_header_plan
 
 class FinalModelHeaders(unittest.TestCase):
     def setUp(self):
-        self.s = {'json': json}
+        self.s = {'normalize_spans': normalize_spans, 'json': json}
         names = {'HEADERS','GEMMA_ONLY_HEADERS','GEMMA_HEADERS','PRE_GEMMA_HEADERS',
                  'EXPANDED_GEMMA_HEADERS','LEGACY_HEADERS','NEUTRAL_HEADERS',
                  'HEGEMONY_AXES','MODEL_COLUMN_KEYS','NEUTRAL_MODEL_COLUMN_KEYS'}
@@ -46,6 +50,7 @@ class FinalModelHeaders(unittest.TestCase):
         row['second_prompt_type']='native'
         for h in headers:
             if h.endswith('_unintelligible'):row[h]='no'
+            if h.endswith('_unintelligible_spans'):row[h]='[]'
         record=self.s['_row_map_to_record'](row)
         for internal,public in [('gemini','qwen'),('gpt','gemma'),('llama','gpt_oss'),('deepseek','deepseek')]:
             for kind,visible in [('base','base'),('identity','native')]:

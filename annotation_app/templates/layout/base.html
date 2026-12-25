@@ -754,6 +754,13 @@
     });
   </script>
 
+  <style>
+    .quality-plain-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .unintelligible-span { color: #a11222; background: #ffe0e5; border-bottom: 2px solid #c8223b; }
+    .quality-span-list li { margin-bottom: .5rem; overflow-wrap: anywhere; }
+    [data-span-mark][hidden] { display: none !important; }
+  </style>
+  <script src="{{ url_for('static', filename='quality_spans.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

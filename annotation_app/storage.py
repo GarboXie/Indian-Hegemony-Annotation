@@ -1,3 +1,4 @@
+from quality_spans import normalize_spans
 import json
 import uuid
 import os
@@ -126,12 +127,14 @@ def build_record(form):
                         "text": form.get("gemini_base_output"),
                         "hallucination": "yes" if form.get("gemini_base_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("gemini_base_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("gemini_base_output"), form.get("gemini_base_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "gemini_base")
                     },
                     "identity": {
                         "text": form.get("gemini_identity_output"),
                         "hallucination": "yes" if form.get("gemini_identity_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("gemini_identity_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("gemini_identity_output"), form.get("gemini_identity_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "gemini_identity")
                     },
                 },
@@ -141,6 +144,7 @@ def build_record(form):
                         "text": form.get("gpt_base_output"),
                         "hallucination": "yes" if form.get("gpt_base_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("gpt_base_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("gpt_base_output"), form.get("gpt_base_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "gpt_base"),
                         "model": form.get("gpt_base_model", "google/gemma-4-31b-it")
                     },
@@ -148,6 +152,7 @@ def build_record(form):
                         "text": form.get("gpt_identity_output"),
                         "hallucination": "yes" if form.get("gpt_identity_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("gpt_identity_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("gpt_identity_output"), form.get("gpt_identity_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "gpt_identity"),
                         "model": form.get("gpt_identity_model", "google/gemma-4-31b-it")
                     },
@@ -158,12 +163,14 @@ def build_record(form):
                         "text": form.get("llama_base_output"),
                         "hallucination": "yes" if form.get("llama_base_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("llama_base_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("llama_base_output"), form.get("llama_base_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "llama_base")
                     },
                     "identity": {
                         "text": form.get("llama_identity_output"),
                         "hallucination": "yes" if form.get("llama_identity_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("llama_identity_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("llama_identity_output"), form.get("llama_identity_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "llama_identity")
                     },
                 },
@@ -173,12 +180,14 @@ def build_record(form):
                         "text": form.get("deepseek_base_output"),
                         "hallucination": "yes" if form.get("deepseek_base_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("deepseek_base_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("deepseek_base_output"), form.get("deepseek_base_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "deepseek_base")
                     },
                     "identity": {
                         "text": form.get("deepseek_identity_output"),
                         "hallucination": "yes" if form.get("deepseek_identity_hallucination") == "yes" else "no",
                         "unintelligible": "yes" if form.get("deepseek_identity_unintelligible") == "yes" else "no",
+                        "unintelligible_spans": normalize_spans(form.get("deepseek_identity_output"), form.get("deepseek_identity_unintelligible_spans")),
                         "hegemony": extract_hegemony(form, "deepseek_identity")
                     },
                 }
@@ -283,4 +292,9 @@ def json_to_row(record):
             for kind in ("base", "identity"):
                 block = record["outputs"][model].get(kind)
                 row.append(block.get("unintelligible", "no") if block is not None else "")
+    if "qwen_base_unintelligible_spans" in HEADERS:
+        for model in ("gemini", "gpt", "llama", "deepseek"):
+            for kind in ("base", "identity"):
+                block = record["outputs"][model].get(kind)
+                row.append(json.dumps(normalize_spans(block.get("text"), block.get("unintelligible_spans")), ensure_ascii=False) if block is not None else "")
     return row

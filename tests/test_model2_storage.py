@@ -3,6 +3,10 @@ import ast
 from datetime import datetime
 import json
 from pathlib import Path
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "annotation_app"))
+from quality_spans import normalize_spans
 import unittest
 import uuid
 from types import SimpleNamespace
@@ -12,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "annotation_app"
 
 class Model2Storage(unittest.TestCase):
     def setUp(self):
-        self.scope = {"json": json, "datetime": datetime, "uuid": uuid, "print": lambda *args: None}
+        self.scope = {"normalize_spans": normalize_spans, "json": json, "datetime": datetime, "uuid": uuid, "print": lambda *args: None}
         names = {
             "HEADERS", "EXPANDED_GEMMA_HEADERS", "PRE_GEMMA_HEADERS", "GEMMA_HEADERS", "GEMMA_ONLY_HEADERS", "LEGACY_HEADERS",
             "NEUTRAL_HEADERS", "MODEL_COLUMN_KEYS", "NEUTRAL_MODEL_COLUMN_KEYS",

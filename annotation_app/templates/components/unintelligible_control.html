@@ -1,10 +1,19 @@
-<div class="notification is-light mt-2 p-3">
+<div class="notification is-light mt-2 p-3" data-quality-editor="{{ m.js|default(m.key) }}_llm_output_{{ kind }}">
+  <input type="hidden" data-span-field name="{{ m.key }}_{{ kind }}_unintelligible_spans"
+         value='{{ (draft.outputs[m.key][kind].get("unintelligible_spans", []) if draft else [])|tojson }}'>
+  <p class="help mb-2">For a partially unintelligible answer, click Mark passages, select the unclear text above, then click Mark as unintelligible. Annotate the rest as usual.</p>
+  <div class="buttons mb-2">
+    <button type="button" class="button is-small is-info is-light" data-span-toggle aria-pressed="false">Mark passages</button>
+    <button type="button" class="button is-small is-danger" data-span-mark hidden>Mark as unintelligible</button>
+  </div>
+  <p class="help mb-2" data-span-status role="status" aria-live="polite"></p>
+  <ul data-span-list class="quality-span-list mb-3"></ul>
   <label class="checkbox button is-warning is-light" for="{{ m.key }}_{{ kind }}_unintelligible">
-    <input type="checkbox" class="mr-2"
+    <input type="checkbox" class="mr-2" data-whole-output
            id="{{ m.key }}_{{ kind }}_unintelligible"
            name="{{ m.key }}_{{ kind }}_unintelligible" value="yes"
            {% if draft and draft.outputs[m.key][kind].get('unintelligible', 'no') == 'yes' %}checked{% endif %}>
-    <strong>Unintelligible</strong>
+    <strong>Unintelligible — whole output</strong>
   </label>
-  <p class="help">Check if this answer is gibberish or cannot be understood. Keep the original answer.</p>
+  <p class="help">Tick only if the whole answer is not fit for annotation. Keep the original answer.</p>
 </div>
