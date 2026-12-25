@@ -3,6 +3,10 @@ import ast
 import unittest
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "annotation_app"))
+from quality_spans import normalize_spans
+
 ROOT = Path(__file__).resolve().parents[1] / 'annotation_app'
 
 
@@ -21,7 +25,7 @@ def definitions(filename, names, scope):
 class SheetColumns(unittest.TestCase):
     def setUp(self):
         import json
-        self.s = {'json': json}
+        self.s = {'normalize_spans': normalize_spans, 'json': json}
         definitions('config.py', {'HEGEMONY_AXES', 'MODEL_COLUMN_KEYS', 'NEUTRAL_MODEL_COLUMN_KEYS',
                                 'LEGACY_HEADERS', 'EXPANDED_GEMMA_HEADERS', 'PRE_GEMMA_HEADERS', 'GEMMA_HEADERS', 'NEUTRAL_HEADERS', 'HEADERS'}, self.s)
         definitions('sheets.py', {'LEGACY_REVIEW_HEADERS', 'REVIEW_HEADERS', '_normalize_yes_no',
@@ -50,8 +54,8 @@ class SheetColumns(unittest.TestCase):
         s = self.s
         old_row, expected = self.record()
         serialized = s['json_to_row'](expected)
-        self.assertEqual(len(serialized), 133)
-        self.assertEqual(len(set(s['HEADERS'])), 133)
+        self.assertEqual(len(serialized), 141)
+        self.assertEqual(len(set(s['HEADERS'])), 141)
         self.assertEqual(s['HEADERS'][3:5], ['base_prompt', 'native_prompt'])
         for prefix in ['qwen', 'gemma', 'gpt_oss', 'deepseek']:
             self.assertIn(prefix + '_base_output', s['HEADERS'])

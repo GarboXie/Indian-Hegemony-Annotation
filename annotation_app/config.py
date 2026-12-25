@@ -265,3 +265,11 @@ HEADERS.extend([
     for model in ("qwen", "gemma", "gpt_oss", "deepseek")
     for kind in ("base", "native")
 ])
+
+
+# Original-text ranges: Unicode code-point offsets and exact selected text.
+HEADERS.extend([
+    f"{model}_{kind}_unintelligible_spans"
+    for model in ("qwen", "gemma", "gpt_oss", "deepseek")
+    for kind in ("base", "native")
+])

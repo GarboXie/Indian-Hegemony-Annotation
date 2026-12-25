@@ -17,8 +17,13 @@ def final_header_plan(worksheet, values, target):
     normalized = [canonical_model_header(header) for header in actual]
     flags = [f"{model}_{kind}_unintelligible" for model in ("qwen", "gemma", "gpt_oss", "deepseek")
              for kind in ("base", "native")]
+    span_headers = [header + "_spans" for header in flags]
     allowed = [target]
-    if target[-8:] == flags:
+    if target[-8:] == span_headers:
+        allowed.append(target[:-8])
+        if target[-16:-8] == flags:
+            allowed.append(target[:-16])
+    elif target[-8:] == flags:
         allowed.append(target[:-8])
     if len(set(target)) != len(target):
         raise ValueError("Duplicate target headers; no changes made.")

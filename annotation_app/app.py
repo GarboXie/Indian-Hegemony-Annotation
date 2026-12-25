@@ -878,7 +878,10 @@ def _is_annotation_completed(record):
 def annotate():
 
     if request.method == "POST":
-        record = build_record(request.form)
+        try:
+            record = build_record(request.form)
+        except ValueError as exc:
+            abort(400, description=str(exc))
 
         if record.get("second_prompt_type") == "english_only" and not _has_text(record.get("ground_truth")):
             abort(400, description="Enter English Ground Truth before submitting.")
@@ -921,6 +924,8 @@ def save_annotation_draft():
             "saved_at": datetime.utcnow().isoformat(),
             "message": "Annotation saved."
         })
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
     except Exception as e:
         return jsonify({
             "ok": False,

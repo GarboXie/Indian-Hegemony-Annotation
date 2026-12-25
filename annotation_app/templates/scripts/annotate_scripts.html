@@ -80,7 +80,6 @@ async function generateOutput(model, kind) {
     return;
   }
 
-  outputBox.value = "Generating…";
   if (previewBox) {
     previewBox.classList.add("is-loading");
     previewBox.textContent = "Generating...";
@@ -97,11 +96,12 @@ async function generateOutput(model, kind) {
     const data = await response.json();
 
     if (data.error) {
-      outputBox.value = "Error: " + data.error;
+      alert("Generation failed: " + data.error);
     } else {
       outputBox.value = data.text;
       const unintelligible = document.getElementById(model + "_" + kind + "_unintelligible");
       if (unintelligible) unintelligible.checked = false;
+      outputBox.dispatchEvent(new Event("quality:generated"));
       if (model === "gpt") {
         const modelField = document.getElementById("gpt_" + kind + "_model");
         if (modelField) modelField.value = "google/gemma-4-31b-it";
@@ -112,7 +112,7 @@ async function generateOutput(model, kind) {
 
   } catch (err) {
     console.error(err);
-    outputBox.value = "Request failed.";
+    alert("Request failed. The previous answer and marks have been kept.");
     renderOutputPreview(outputBox.id);
   }
 }
@@ -122,7 +122,11 @@ function renderOutputPreview(textareaId) {
   const preview = document.querySelector(`[data-output-preview-for="${textareaId}"]`);
   if (!source || !preview) return;
 
-  preview.classList.toggle("is-loading", source.value.trim() === "Generating…");
+  preview.classList.remove("is-loading");
+  if (source.dataset.qualityReady === "true") {
+    source.dispatchEvent(new Event("quality:render"));
+    return;
+  }
   if (window.renderMarkdownElement) {
     window.renderMarkdownElement(preview, source.value);
   } else {

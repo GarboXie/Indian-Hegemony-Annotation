@@ -85,18 +85,31 @@ class SingaporeFlow(unittest.TestCase):
                     mocked.assert_called_with('identity test', native=True)
             form['gemini_base_unintelligible'] = 'yes'
             form['llama_identity_unintelligible'] = 'yes'
+            import json
+            span = {'start': 0, 'end': 4, 'text': form['gpt_identity_output'][:4]}
+            form['gpt_identity_unintelligible_spans'] = json.dumps([span])
             saved = client.post('/save-annotation-draft', data=form)
             self.assertEqual(saved.status_code, 200, saved.get_json())
             annotation_id = saved.json['annotation_id']
             self.assertEqual(len(storage.load_records()), 1)
+            self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             self.assertEqual(client.post('/', data={**form, 'ground_truth_native': ''}).status_code, 400)
             review = client.post('/', data=form)
             self.assertEqual(review.status_code, 200)
             self.assertIn('Native Prompt', review.get_data(as_text=True))
             self.assertIn('Marked unintelligible', review.get_data(as_text=True))
+            self.assertIn('data-quality-display=', review.get_data(as_text=True))
+            resumed = client.get('/').get_data(as_text=True)
+            self.assertIn('gpt_identity_unintelligible_spans', resumed)
+            self.assertIn('\"start\": 0', resumed)
+            bad_form = {**form, 'gpt_identity_output': 'x'}
+            self.assertEqual(client.post('/save-annotation-draft', data=bad_form).status_code, 400)
+            self.assertEqual(client.post('/', data=bad_form).status_code, 400)
+            self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             self.assertIn('Can consider different views lah.', review.get_data(as_text=True))
             self.assertEqual(client.post('/confirm').status_code, 302)
             self.assertEqual(len(storage.load_records()), 1)
+            self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             record = storage.load_records()[0]
             self.assertEqual(record['second_prompt_type'], 'native')
             self.assertEqual(record['prompts']['identity'], 'This one how ah?')
@@ -121,6 +134,7 @@ class SingaporeFlow(unittest.TestCase):
             self.assertIn('religious', exported.get_data(as_text=True))
             self.assertIn('ethnic', exported.get_data(as_text=True))
             self.assertIn('qwen_base_output', exported.get_data(as_text=True))
+            self.assertIn('gemma_native_unintelligible_spans', exported.get_data(as_text=True))
             self.assertIn('gpt_oss_base_output', exported.get_data(as_text=True))
             self.assertNotIn('llama_base_output', exported.get_data(as_text=True))
             self.assertNotIn('region', exported.get_data(as_text=True).splitlines()[0].split(','))

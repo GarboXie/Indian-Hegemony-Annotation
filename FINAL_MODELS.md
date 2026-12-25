@@ -67,3 +67,23 @@ gpt_oss_native_unintelligible. Existing cells retain their positions. English-on
 Singapore records leave the unused Native flag cells blank. Run the migration
 wrapper above before reloading. Blank flag cells on historical sheet rows mean
 unmarked, not a retrospective assessment of their intelligibility.
+
+
+## Partially unintelligible passages
+
+Each Base and Native output supports Mark passages. In this mode the original
+text is displayed without Markdown formatting so selection offsets stay exact.
+Select text, click Mark as unintelligible, and remove individual marks if needed.
+Whole-output Unintelligible remains independent. Mark the rest of the answer as usual.
+
+Eight appended `*_unintelligible_spans` columns store JSON arrays of
+`{start, end, text}`. Offsets are zero-based Unicode code points, end exclusive,
+against the unchanged original output. Overlapping/adjacent ranges merge.
+Old records default to no spans. Whole-output flags override partial coverage
+when computing excluded content; percentages shown here count characters,
+not completed annotations. Regenerating successfully clears that answer's marks;
+failed generation preserves its answer and marks.
+
+Run `bash annotation_app/scripts/migrate_final_model_headers.sh` again in each
+PythonAnywhere account before Web > Reload. Migration backs up both annotation
+tabs and appends columns without changing existing data. Review tab is unchanged.
