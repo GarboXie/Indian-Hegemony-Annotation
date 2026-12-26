@@ -132,6 +132,8 @@ def run_flow():
             record=sql_store.get_record(identifier)
             assert not record['final_eligible'] and record['content_revision']>int(decision['content_revision'])
             assert iaa_store.fetch_iaa_review(identifier,'peer') is None
+            with sql_store.connect() as conn:
+                assert conn.execute('SELECT COUNT(*) FROM iaa_revision_history WHERE annotation_id=?',(identifier,)).fetchone()[0]==1
             assert expert.post('/admin/load/'+identifier,data=decision).status_code==400
             assert expert.post('/admin/load/'+identifier,data=expert_form(expert,identifier)).status_code==302
             assert expert.get('/admin/final-dataset.json').json[0]['models']['open_model_1']['base']['social']['label'] is None

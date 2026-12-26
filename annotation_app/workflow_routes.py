@@ -1,7 +1,7 @@
 """CSRF protection and server capture for direct model generation."""
 from functools import wraps
 import secrets
-from flask import abort, current_app, jsonify, request, session
+from flask import abort, current_app, jsonify, make_response, request, session
 import review_workflow as workflow
 
 
@@ -16,7 +16,10 @@ def require_csrf():
     supplied = request.form.get('workflow_csrf') or request.headers.get('X-Workflow-CSRF') or data.get('workflow_csrf')
     expected = session.get('workflow_csrf')
     if not isinstance(supplied,str) or not expected or not secrets.compare_digest(supplied,expected):
-        abort(403,description='The form expired or could not be verified. Reload this page and try again.')
+        message = 'The form expired or could not be verified. Reload this page and try again.'
+        if request.is_json or request.path == '/save-annotation-draft':
+            abort(make_response(jsonify(ok=False,error=message),403))
+        abort(403,description=message)
 
 
 def recorded_generation(model):
