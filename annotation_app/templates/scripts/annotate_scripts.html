@@ -90,7 +90,9 @@ async function generateOutput(model, kind) {
     const response = await fetch(`/generate/${model}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, native: kind !== "base" && secondPrompt && secondPrompt.name === "native_prompt" })
+      body: JSON.stringify({ region: document.getElementById('Region').value,
+        state: document.getElementById('State').value,
+        workflow_csrf: document.querySelector('#annotation_form [name="workflow_csrf"]').value, prompt, native: kind !== "base" && secondPrompt.name === "native_prompt" })
     });
 
     const data = await response.json();

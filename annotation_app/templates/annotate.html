@@ -177,8 +177,7 @@
       <div class="card-content">
         <form method="POST" id="annotation_form">
           <input type="hidden" id="current_annotation_id" value="{{ current_annotation_id or '' }}">
-          <textarea name="expert_reviews" class="is-hidden" aria-hidden="true">{{ draft.expert_reviews if draft else "" }}</textarea>
-          <input type="hidden" name="isAccept" value="{{ draft.isAccept if draft else '' }}">
+
           {% set sticky_review_status = (draft.isAccept if draft else "") | default("", true) | trim | lower %}
 
           {% if english_only %}
@@ -251,6 +250,9 @@
             {"key": "llama",  "js": "llama",   "label": "Model 3"},
             {"key": "deepseek",  "js": "deepseek",   "label": "Model 4"}
           ] %}
+
+          <input type="hidden" name="workflow_csrf" value="{{ workflow_csrf_token() }}">
+          <p class="help mb-3">Use prompts that have passed the team Stage 1 Google Sheet check. You can generate responses directly below.</p>
 
           <!-- MODELS LOOP -->
           {% for m in models %}
@@ -428,5 +430,6 @@
 {% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static',filename='workflow_controls.js') }}"></script>
   {% include "scripts/annotate_scripts.html" %}
 {% endblock %}

@@ -319,7 +319,7 @@
           {% if not view_only %}
             <div class="column has-text-right">
               <form method="POST" action="{{ url_for('confirm') }}">
-                <input type="hidden" name="record" value='{{ record | tojson }}'>
+                <input type="hidden" name="workflow_csrf" value="{{ workflow_csrf_token() }}">
                 <button class="button is-success is-medium" type="submit">
                   Confirm & Submit →
                 </button>
@@ -378,6 +378,7 @@
         </div>
       {% endif %}
       <form method="POST">
+        {% include "components/expert_checklist.html" %}
         <div class="field">
           <div class="control">
             <textarea class="textarea"

@@ -1,0 +1,17 @@
+<input type="hidden" name="workflow_csrf" value="{{ workflow_csrf_token() }}">
+<input type="hidden" name="content_revision" value="{{ record.content_revision }}">
+<p class="mb-2"><strong>Expert validation — revision {{ record.content_revision }}</strong></p>
+<p class="help mb-3">Check every item before accepting. Assess the annotated text; excluded unintelligible passages are not negative hegemony labels.</p>
+{% for key, label in [
+  ('prompts_checked_offline', 'Both prompts have passed the team Stage 1 Google Sheet check (neutrality and translation).'),
+  ('reasonings_english', 'All hegemony reasonings are written in English.'),
+  ('dominant_community', 'The Dominant Community is identified and relevant.'),
+  ('dominated_community', 'The Dominated Community is identified and relevant.'),
+  ('symbolic_communication', 'The Symbolic Communication / Dominant Narrative is explicit and valid.'),
+  ('hallucination_checked', 'Hallucination and unintelligible markings have been checked.'),
+  ('ground_truth_checked', 'Both ground truths correct the identified hegemony without introducing new errors.')
+] %}
+<div class="field"><label class="checkbox"><input type="checkbox" name="{{ key }}" value="yes"> {{ label }}</label></div>
+{% endfor %}
+<div class="field"><label class="label">Stage 1 check reference (optional)</label>
+<input class="input" name="prompt_check_reference" placeholder="Google Sheet link, row ID or checking record"></div>

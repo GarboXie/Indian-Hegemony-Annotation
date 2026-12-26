@@ -91,7 +91,7 @@ def generate_llama_output(prompt: str, *, native: bool = False) -> str:
 def generate_deepseek_output(prompt: str, *, native: bool = False) -> str:
     return _generate_openrouter(
         prompt,
-        "deepseek/deepseek-v4-flash",
+        "deepseek/deepseek-v4-flash-0731",
         "OPENROUTER_DEEPSEEK_API_KEY",
         reasoning=True,
         native=native,

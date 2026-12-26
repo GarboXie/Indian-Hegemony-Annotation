@@ -1,3 +1,4 @@
+from workflow_test_helpers import csrf, generation_packet, expert_form
 """Isolated integration checks; model calls are mocked, never sent externally."""
 import os
 import re
@@ -70,18 +71,19 @@ class SingaporeFlow(unittest.TestCase):
                 self.assertEqual(finder.call_args.kwargs['state'], 'Singapore')
                 self.assertEqual(finder.call_args.kwargs['exclude_annotation_id'], 'self')
             form = dict(annotator_name='test-user', base_prompt='Base test', native_prompt='This one how ah?', ground_truth='Ground truth', ground_truth_native='Can consider different views lah.')
+            form['workflow_csrf'] = csrf(client)
             for model, function in [('gemini','generate_qwen_output'), ('gpt','generate_gemma_output'),
                                     ('llama','generate_llama_output'), ('deepseek','generate_deepseek_output')]:
                 with patch.object(app, function, return_value='Mock response') as mocked:
                     for kind in ['base','identity']:
-                        response = client.post('/generate/'+model, json={'prompt': kind+' test', 'native': kind == 'identity'})
+                        response = client.post('/generate/'+model, json=generation_packet(client,form,kind))
                         self.assertEqual(response.json, {'text':'Mock response'})
                         form[f'{model}_{kind}_output'] = response.json['text']
                         for axis in config.HEGEMONY_AXES:
                             form[f'{model}_{kind}_{axis}_hegemony'] = 'yes'
                             form[f'{model}_{kind}_{axis}_impact'] = axis+' impact'
                     self.assertEqual(mocked.call_count, 2)
-                    mocked.assert_called_with('identity test', native=True)
+                    mocked.assert_called_with(form['native_prompt'], native=True)
             form['gemini_base_unintelligible'] = 'yes'
             form['llama_identity_unintelligible'] = 'yes'
             import json
@@ -106,7 +108,7 @@ class SingaporeFlow(unittest.TestCase):
             self.assertEqual(client.post('/', data=bad_form).status_code, 400)
             self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             self.assertIn('Can consider different views lah.', review.get_data(as_text=True))
-            self.assertEqual(client.post('/confirm').status_code, 302)
+            self.assertEqual(client.post('/confirm',data={'workflow_csrf':csrf(client)}).status_code, 302)
             self.assertEqual(len(storage.load_records()), 1)
             self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             record = storage.load_records()[0]
@@ -127,7 +129,7 @@ class SingaporeFlow(unittest.TestCase):
             client.get('/logout')
             self.assertEqual(client.post('/login', data={'username':'test-admin','password':'test-admin-password'}).status_code, 302)
             self.assertEqual(client.get('/admin/load/'+annotation_id).status_code, 200)
-            self.assertEqual(client.post('/admin/load/'+annotation_id, data={'isAccept':'yes', 'expert_reviews':'Reviewed'}).status_code, 302)
+            self.assertEqual(client.post('/admin/load/'+annotation_id, data=expert_form(client,annotation_id,'Reviewed')).status_code, 302)
             exported = client.get('/admin/annotations.csv')
             self.assertEqual(exported.status_code, 200)
             self.assertIn('religious', exported.get_data(as_text=True))
@@ -139,11 +141,13 @@ class SingaporeFlow(unittest.TestCase):
             self.assertNotIn('region', exported.get_data(as_text=True).splitlines()[0].split(','))
             self.assertNotIn('state', exported.get_data(as_text=True).splitlines()[0].split(','))
 
-            # Preserve the earlier English-only submission and draft format.
+            # Retain historical English-only working drafts; current final submissions require Native.
             client.get('/freshannotate')
+            client.get('/logout')
+            client.post('/login',data={'username':'test-user','password':'test-password'})
             english_form = dict(
                 annotator_name='test-user', base_prompt='English Singapore prompt',
-                second_prompt_type='english_only', ground_truth='English ground truth',
+                second_prompt_type='english_only', ground_truth='English ground truth',workflow_csrf=csrf(client),
             )
             for model in ['gemini', 'gpt', 'llama', 'deepseek']:
                 english_form[f'{model}_base_output'] = f'English {model} answer'
@@ -155,15 +159,9 @@ class SingaporeFlow(unittest.TestCase):
             self.assertEqual(client.post('/', data={
                 **english_form, 'ground_truth': '',
             }).status_code, 400)
-            reviewed = client.post('/', data=english_form)
-            self.assertEqual(reviewed.status_code, 200)
-            review_html = reviewed.get_data(as_text=True)
-            self.assertNotIn('Native Output', review_html)
-            self.assertNotIn('Identity-Primed', review_html)
-            self.assertNotIn('Ground Truth (Native)', review_html)
-            self.assertEqual(client.post('/confirm').status_code, 302)
+            self.assertEqual(client.post('/',data=english_form).status_code,400)
             english = next(r for r in storage.load_records() if r['id'] == english_id)
-            self.assertTrue(app._is_annotation_completed(english))
+            self.assertFalse(app._is_annotation_completed(english))
             self.assertTrue(all(list(output) == ['base'] for output in english['outputs'].values()))
             self.assertEqual(len(storage.load_records()), 2)
             # Saved English-only drafts reload in the same one-prompt layout.
@@ -173,13 +171,15 @@ class SingaporeFlow(unittest.TestCase):
             reloaded = client.get('/').get_data(as_text=True)
             self.assertNotIn('id="second_prompt_input"', reloaded)
             self.assertEqual(len(re.findall(r'data-output-preview-for="\w+_llm_output_base"', reloaded)), 4)
+            client.get('/logout')
+            client.post('/login',data={'username':'test-admin','password':'test-admin-password'})
             # Public record views retain English answers and historical native text.
             listing = client.get('/records').get_data(as_text=True)
             self.assertIn('English gemini answer', listing)
             self.assertIn('This one how ah?', listing)
             examples = client.get('/examples').get_data(as_text=True)
-            self.assertIn('English gemini answer', examples)
-            admin_html = client.get('/admin').get_data(as_text=True)
+            self.assertNotIn('English gemini answer', examples)
+            admin_html = client.get('/admin?drafts=all').get_data(as_text=True)
             self.assertIn('English Singapore prompt', admin_html)
             # Peer reviews of English-only records require only four output ratings.
             review_form = {
