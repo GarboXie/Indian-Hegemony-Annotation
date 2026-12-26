@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS expert_review_events (
  comments TEXT NOT NULL, checklist_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS expert_review_revision ON expert_review_events(annotation_id,revision,id);
+CREATE TABLE IF NOT EXISTS iaa_revision_history (
+ id INTEGER PRIMARY KEY, annotation_id TEXT NOT NULL REFERENCES annotations(id) ON DELETE CASCADE,
+ revision INTEGER NOT NULL, reviewer TEXT, archived_at TEXT NOT NULL, review_json TEXT NOT NULL
+);
 """
 
 
@@ -234,6 +238,10 @@ def update_revision(conn, record, old):
     conn.execute('INSERT INTO annotation_workflow VALUES (?,?) ON CONFLICT(annotation_id) DO UPDATE SET revision=excluded.revision',
                  (record['id'],revision))
     if changed and conn.execute("SELECT 1 FROM sqlite_master WHERE name='iaa_reviews'").fetchone():
+        prior = conn.execute('SELECT * FROM iaa_reviews WHERE annotation_id=?',(record['id'],)).fetchall()
+        conn.executemany('''INSERT INTO iaa_revision_history
+            (annotation_id,revision,reviewer,archived_at,review_json) VALUES (?,?,?,?,?)''',
+            [(record['id'],current[0] if current else 0,r['reviewer_name'],stamp(),json.dumps(dict(r),ensure_ascii=False)) for r in prior])
         conn.execute('DELETE FROM iaa_reviews WHERE annotation_id=?',(record['id'],))
     return revision
 
@@ -259,6 +267,8 @@ def decorate_record(conn, record):
                 record['final_eligible'] = all(record['expert_review']['checklist'].get(k) for k in CHECKS)
             except ValueError:
                 pass
+    if record['isAccept'] == 'yes' and not record['final_eligible']:
+        record['isAccept'] = ''
     return record
 
 
