@@ -103,3 +103,64 @@ private files under `sql_v1/backups` and have restricted file permissions. Downl
 verified backups through PythonAnywhere Files and keep a separate secure copy.
 Backups are manual; no recurring backup job is installed by this change.
 Do not copy an actively written SQLite file with an ordinary file-copy command.
+
+
+## Reviewed collection workflow (DeepSeek 0731)
+
+Stage 1 prompt checking remains in the team's Google Sheet. There is no duplicate
+prompt approval screen or generation gate in this portal. Annotators can use
+Generate directly after their team has checked the prompts externally.
+The website still stores annotation/review data only in SQL; it does not read,
+write, or automatically verify the external prompt-check Sheet.
+
+1. Use externally checked prompts and Generate both answers for all four models.
+   Responses and exact model IDs are captured server-side. A repeated completed
+   request for the same user, cultural zone, prompt, model and language returns
+   the saved answer without another API call. Failed requests can be retried.
+2. Save Draft remains available for incomplete work. Formal preview and confirmation
+   require both prompts, both ground truths, all eight server-generated answers,
+   and an English reasoning for every Yes label. Whole-output Unintelligible skips
+   axis scoring; partial marks do not skip the remaining response's assessment.
+3. A cultural expert uses the existing Admin account > Load > Expert Review.
+   Acceptance requires a Stage 1 check confirmation plus the English reasoning,
+   three-pillar, hallucination and ground-truth checklist. An optional Sheet link
+   or row reference can be recorded. Reviewer identity comes from the signed-in
+   account, never from the submitted form. Self-review is refused.
+4. Editing prompts, answers, labels, rationales, ground truths or references creates
+   a new content revision and clears current acceptance. Stale review forms are
+   refused. IAA reviews of changed content are invalidated. An unchanged save
+   keeps its approval. Formal review applies only to submitted records.
+5. Admin > Final Dataset JSON / CSV exports only current, submitted, expert-approved,
+   valid records. Raw working data CSV/JSON remains available separately and includes
+   drafts/unapproved work. Do not upload raw working exports as the final dataset.
+
+Final JSON maps to the supplied Dataset_Format_Updated.json field structure:
+annotator_id, country/zone/state, base_prompt/translated_base_prompt,
+models.open_model_1..4.base/translated_base, labels/reasons, both ground truths,
+references and expert_review. Local country labels follow the four study portal
+names and do not infer extra subdivisions. Local configured axes are preserved.
+Final CSV flattens these same fields with underscore-separated names; nested span
+lists are JSON cell values. Unassigned predicted_domain / predicted_sub_domain
+are null/empty, not invented classifications. Whole-output exclusions retain their
+text and quality flags; their axis labels are null (not assessed), not false No
+labels. These additions need to be accepted by any downstream strict validator.
+
+Only new, verified generations can enter final export. Historical SQL work is
+preserved as working data but is not automatically treated as reviewed; resubmit
+it through the new workflow if needed. Existing account passwords and API keys
+are unchanged. DeepSeek is pinned to deepseek/deepseek-v4-flash-0731 in all four
+portals, including record provenance. Stored historical model IDs are not relabelled.
+
+Before deploying, make a backup with the existing command, then update and check:
+
+```bash
+cd ~/Indian-Hegemony-Annotation
+bash annotation_app/scripts/manage_database.sh --backup &&
+git pull --ff-only &&
+bash annotation_app/scripts/manage_database.sh
+```
+
+Web > Reload afterward. SQL creates the additional generation/review tables
+without deleting existing research data. No Google Sheet header migration is needed.
+Each annotator should reload an open annotation page to obtain the current form
+verification token before saving or generating.
