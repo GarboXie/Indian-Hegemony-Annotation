@@ -1,3 +1,6 @@
+> **Current storage: SQLite.** See [SQL_STORAGE.md](SQL_STORAGE.md) for setup and backups.
+> The older Google Sheets setup/migration instructions below are historical; do not run them for new collection.
+
 # Hong Kong Cultural Hegemony Annotation Portal
 
 Independent Hong Kong portal based on the Taiwan portal workflow. Use the

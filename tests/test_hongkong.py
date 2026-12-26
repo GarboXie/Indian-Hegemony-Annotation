@@ -32,10 +32,9 @@ class HongKongFlow(unittest.TestCase):
             client = app.app.test_client()
             for path in [config.DATA_FILE, config.ANNOTATORS_FILE, draft_store.DRAFT_DIR,
                          notes_store.NOTES_DIR, iaa_store.IAA_DB_PATH,
-                         prompt_similarity.PROMPT_EMBEDDING_INDEX_PATH,
                          app._iar_assignments_file_path()]:
                 self.assertTrue(Path(path).is_relative_to(config.DATA_DIR), path)
-            self.assertEqual(app.app.config['SESSION_COOKIE_NAME'], 'hongkong_portal_session')
+            self.assertEqual(app.app.config['SESSION_COOKIE_NAME'], 'hongkong_portal_sql_v1')
             self.assertEqual(config.SHEET_ID, 'test-hongkong-sheet')
             self.assertEqual(config.SHEET_NAME, 'hongkong-cultural-hegemony-annotations')
             self.assertEqual(config.API_KEYS_PATH.parts[-3:], ('accounts', 'hongkong', 'apikeys.json'))

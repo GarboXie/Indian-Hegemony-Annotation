@@ -25,6 +25,11 @@ class PromptSimilarity(unittest.TestCase):
         self.save.start()
         self.addCleanup(self.load.stop)
         self.addCleanup(self.save.stop)
+        def upsert(identifier, state, prompt, embedding):
+            self.index['items'][identifier] = dict(annotation_id=identifier, state=state,
+                base_prompt=prompt, embedding=embedding)
+        self.upsert = patch.object(self.module, 'upsert_prompt_embedding', side_effect=upsert)
+        self.upsert.start(); self.addCleanup(self.upsert.stop)
 
     def save_index(self, data):
         self.index = copy.deepcopy(data)

@@ -3,11 +3,9 @@ from flask import Flask, render_template, request, redirect, jsonify, url_for, a
 from storage import *
 
 import os
-if os.getenv("LOCAL_DEMO") == "1":
-    from local_sheets import *
-else:
-    from sheets import *
-    
+from sql_store import (persist_record, get_record, patch_record_fields, delete_records,
+                       get_metadata, set_metadata, initialize_database)
+
 from flask import session
 import json
 from config import *
@@ -48,8 +46,9 @@ from urllib.parse import urlencode
 
 app = Flask(__name__)
 app.secret_key = KEYS["FLASK_SECRET_KEY"]
-app.config["SESSION_COOKIE_NAME"] = "hongkong_portal_session"
+app.config["SESSION_COOKIE_NAME"] = "hongkong_portal_sql_v1"
 app.register_blueprint(auth_bp)
+initialize_database()
 initialize_iaa_storage()
 
 # If set, /examples will show only these annotation IDs (in this exact order).
@@ -152,21 +151,11 @@ def _get_state_review_assignment_config(state_name):
 
 
 def _iar_assignments_file_path():
-    return DATA_DIR / IAR_ASSIGNMENTS_FILENAME
+    return DATABASE_PATH
 
 
 def _load_persisted_iar_assignments():
-    assignments_path = _iar_assignments_file_path()
-    if not assignments_path.exists():
-        return {}
-
-    try:
-        with assignments_path.open("r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return {}
-
-    return data if isinstance(data, dict) else {}
+    return get_metadata("inter_annotator_assignments", {})
 
 
 def _persisted_review_state_names():
@@ -174,10 +163,7 @@ def _persisted_review_state_names():
 
 
 def _save_persisted_iar_assignments(assignments):
-    assignments_path = _iar_assignments_file_path()
-    assignments_path.parent.mkdir(parents=True, exist_ok=True)
-    with assignments_path.open("w", encoding="utf-8") as f:
-        json.dump(assignments, f, ensure_ascii=False, indent=2)
+    set_metadata("inter_annotator_assignments", assignments)
 
 
 def _normalize_persisted_state_assignment(state_assignment):
@@ -482,34 +468,12 @@ def _reviewable_records_for_user(records, user):
 
 
 def _load_annotation_record(annotation_id):
-    try:
-        records = load_records_from_sheet()
-        data_source = "Google Sheets"
-        load_error = None
-    except Exception as e:
-        records = load_records()
-        data_source = "Local JSONL (fallback)"
-        load_error = f"Could not load records from Google Sheets: {e}. Showing local data."
-
-    record = next((r for r in records if r.get("id") == annotation_id), None)
-    return record, data_source, load_error
+    return get_record(annotation_id), "SQLite", None
 
 
 def _sync_local_record_fields(record_id, field_updates):
-    records = load_records()
-    updated = False
-
-    for record in records:
-        if record.get("id") != record_id:
-            continue
-        record.update(field_updates)
-        updated = True
-        break
-
-    if updated:
-        rewrite_jsonl(records)
-
-    return updated
+    patch_record_fields(record_id, field_updates)
+    return True
 
 
 def _is_checked_value(value):
@@ -557,6 +521,8 @@ def _acceptance_status(value):
 
 
 def _is_iaa_approved_record(record):
+    if record.get("submission_status", "submitted") != "submitted":
+        return False
     clean_value = str((record or {}).get("isAccept") or "").strip().casefold().replace(" ", "_")
     return clean_value in {"yes", "accepted", "approved", "true", "1"}
 
@@ -682,45 +648,10 @@ def _build_iaa_review_payload(form, user, record):
     return payload
 
 
-def _persist_annotation_record(record, editing_id=None):
-    """
-    Persist annotation exactly like confirm flow.
-    Returns: (saved_annotation_id, mode) where mode is 'created' or 'updated'.
-    """
-    if editing_id:
-        records = load_records()
-        record_exists = any(r["id"] == editing_id for r in records)
-
-        # If stale editing_id leaked in session, fall back to creating a new row.
-        if not record_exists:
-            write_jsonl(record)
-            append_row(json_to_row(record))
-            _safe_upsert_prompt_embedding(record)
-            return record["id"], "created"
-
-        existing_record = next((r for r in records if r["id"] == editing_id), None)
-        record = _preserve_record_fields(
-            record,
-            existing_record,
-            ["expert_reviews", "isAccept", "annotator_addressed"],
-        )
-        record["id"] = editing_id
-        updated_records = []
-        for r in records:
-            if r["id"] == editing_id:
-                updated_records.append(record)
-            else:
-                updated_records.append(r)
-
-        rewrite_jsonl(updated_records)
-        update_row_by_id(editing_id, json_to_row(record))
-        _safe_upsert_prompt_embedding(record)
-        return editing_id, "updated"
-
-    write_jsonl(record)
-    append_row(json_to_row(record))
-    _safe_upsert_prompt_embedding(record)
-    return record["id"], "created"
+def _persist_annotation_record(record, editing_id=None, submitted=False):
+    annotation_id, mode = persist_record(record, editing_id=editing_id, submitted=submitted)
+    _safe_upsert_prompt_embedding(get_record(annotation_id))
+    return annotation_id, mode
 
 
 def _has_text(value):
@@ -855,6 +786,8 @@ def _build_admin_dashboard_stats(records, annotators):
 
 
 def _is_annotation_completed(record):
+    if record.get("submission_status", "submitted") != "submitted":
+        return False
     prompts = record.get("prompts") or {}
     if not _has_text(prompts.get("base")) or not _has_text(prompts.get("identity")):
         return False
@@ -1048,7 +981,7 @@ def prompt_review():
         )
 
     try:
-        records = load_records_from_sheet()
+        records = load_records()
         reviewed_ids = list_completed_iaa_annotation_ids_for_reviewer(user["username"])
     except Exception as e:
         return render_template(
@@ -1092,7 +1025,7 @@ def review_annotation(annotation_id):
     if not _can_access_inter_annotator_review(user):
         abort(403)
 
-    records = load_records_from_sheet()
+    records = load_records()
     record = next((r for r in records if r.get("id") == annotation_id), None)
 
     if not record:
@@ -1140,7 +1073,7 @@ def submit_review():
     if not annotation_id:
         abort(400)
 
-    records = load_records_from_sheet()
+    records = load_records()
     record = next((r for r in records if r.get("id") == annotation_id), None)
 
     if not record:
@@ -1199,12 +1132,12 @@ def examples():
         )
 
     try:
-        records = load_records_from_sheet()
+        records = [r for r in load_records() if r.get("submission_status") == "submitted"]
     except Exception as e:
         return render_template(
             "examples.html",
             samples=[],
-            error=f"Could not load examples from Google Sheets: {e}"
+            error=f"Could not load examples from SQLite: {e}"
         )
 
     if EXAMPLE_ANNOTATION_IDS:
@@ -1253,7 +1186,7 @@ def confirm():
     if not record:
         abort(409, description="Draft could not be loaded for confirmation.")
 
-    saved_id, mode = _persist_annotation_record(record, editing_id=editing_id)
+    saved_id, mode = _persist_annotation_record(record, editing_id=editing_id, submitted=True)
     delete_draft(draft_id)
     print(f"confirm persisted annotation {saved_id} ({mode})")
 
@@ -1271,15 +1204,14 @@ def records():
 @admin_required
 def admin():
     user = session.get("user")
-    data_source = "Google Sheets"
+    data_source = "SQLite"
     error = None
 
     try:
-        records = load_records_from_sheet()
-    except Exception as e:
         records = load_records()
-        data_source = "Local JSONL (fallback)"
-        error = f"Could not load records from Google Sheets: {e}. Showing local data."
+    except Exception as e:
+        records = []
+        error = f"Could not load records from SQLite: {e}"
 
     query_state = (request.args.get("state") or "").strip()
     query_annotator = (request.args.get("annotator") or "").strip()
@@ -1471,12 +1403,8 @@ def admin():
 @app.route("/admin/dashboard-stats")
 @admin_required
 def admin_dashboard_stats():
-    data_source = "Google Sheets"
-    try:
-        records = load_records_from_sheet()
-    except Exception as e:
-        records = load_records()
-        data_source = f"Local JSONL (fallback): {e}"
+    records = load_records()
+    data_source = "SQLite"
 
     try:
         annotators = load_annotators()
@@ -1541,7 +1469,7 @@ def export_iaa_reviews_csv():
 @admin_required
 def export_annotations_csv():
     try:
-        records = load_records_from_sheet()
+        records = load_records()
     except Exception as e:
         abort(500, description=f"Could not export annotations: {e}")
 
@@ -1556,7 +1484,7 @@ def export_annotations_csv():
     return Response(
         csv_data,
         mimetype="text/csv",
-        headers={"Content-Disposition": "attachment; filename=annotations_sheet1.csv"},
+        headers={"Content-Disposition": "attachment; filename=annotations.csv"},
     )
 
 
@@ -1581,7 +1509,6 @@ def admin_load_annotation(annotation_id):
         }
 
         try:
-            update_row_by_id(annotation_id, json_to_row(updated_record))
             _sync_local_record_fields(
                 annotation_id,
                 {
@@ -1612,30 +1539,7 @@ def admin_load_annotation(annotation_id):
 @app.route("/admin/delete", methods=["POST"])
 @admin_required
 def admin_delete():
-    print("💀 admin_delete called")
-    delete_ids = request.form.getlist("delete_ids")
-
-    # if not delete_ids:
-    #     return redirect(url_for("admin"))
-
-    records = load_records()
-
-    # Filter out deleted records
-    remaining = [r for r in records if r["id"] not in delete_ids]
-    for deleted_id in delete_ids:
-        remove_prompt_embedding(deleted_id)
-
-    # Rewrite JSONL
-    rewrite_jsonl(remaining)
-
-    clear_sheet_data()
-
-    # Rebuild Google Sheet
-    try:
-        rebuild_sheet_from_records(remaining)
-    except Exception as e:
-        print("Sheet rebuild failed:", e)
-
+    delete_records(request.form.getlist("delete_ids"))
     return redirect(url_for("admin"))
 
 
@@ -1711,13 +1615,13 @@ def load_annotation():
 
     user = session["user"]["username"]
     try:
-        records = load_records_from_sheet()
+        records = load_records()
         review_counts = count_completed_iaa_reviews_by_annotation()
         print("REVIEW COUNTS" , review_counts)
     except Exception as e:
         return render_template(
             "load_annotation.html",
-            error=f"Could not load annotations from Google Sheets: {e}",
+            error=f"Could not load annotations from SQLite: {e}",
             user_records=[],
             review_counts={}
         )
@@ -1811,6 +1715,16 @@ def load_annotation():
 
 
 
+
+
+
+@app.route("/admin/annotations.json")
+@admin_required
+def export_annotations_json():
+    payload = {"schema_version": 1, "study": STUDY_ID, "storage": "SQLite",
+               "annotations": load_records(), "inter_annotator_reviews": list_iaa_reviews_for_export()}
+    return Response(json.dumps(payload, ensure_ascii=False, indent=2), mimetype="application/json",
+                    headers={"Content-Disposition": "attachment; filename=annotations.json"})
 
 if __name__ == "__main__":
     app.run(debug=True)
