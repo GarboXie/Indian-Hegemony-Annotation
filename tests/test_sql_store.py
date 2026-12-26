@@ -72,6 +72,12 @@ class SQLStorage(unittest.TestCase):
         bad['outputs']['gemini']['base']['unintelligible_spans'][0]['text']='wrong'
         with self.assertRaises(ValueError): self.db.persist_record(bad,editing_id='a')
         self.assertEqual(self.db.get_record('a')['ground_truth'],'Ground truth')
+        bad=self.record();bad['ground_truth']='must roll back after SQL update'
+        bad['outputs']['gemini']['base']['hegemony']['social']['present']='invalid'
+        with self.assertRaises(sqlite3.IntegrityError):self.db.persist_record(bad,editing_id='a')
+        self.assertEqual(self.db.get_record('a')['ground_truth'],'Ground truth')
+        with self.db.connect() as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM unintelligible_spans').fetchone()[0],1)
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(lambda i:self.db.persist_record(self.record(str(i))),range(12)))
         self.assertEqual(len(self.db.load_records()),13)
