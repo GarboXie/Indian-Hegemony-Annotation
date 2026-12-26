@@ -1,3 +1,6 @@
+> **Current storage: SQLite.** See [SQL_STORAGE.md](SQL_STORAGE.md) for setup and backups.
+> The older Google Sheets setup/migration instructions below are historical; do not run them for new collection.
+
 # Taiwan portal deployment
 
 Use only the taiwan-zone-portal branch in a separate checkout and web application.

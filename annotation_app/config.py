@@ -135,3 +135,9 @@ HEADERS.extend([
     for model in ("qwen", "gemma", "gpt_oss", "deepseek")
     for kind in ("base", "native")
 ])
+
+
+# Fresh SQL generation: no imports from Sheets, JSONL, old drafts or old IAA DBs.
+STUDY_ID = "taiwan"
+SQL_DATA_DIR = DATA_DIR / "sql_v1"
+DATABASE_PATH = SQL_DATA_DIR / "portal.sqlite3"

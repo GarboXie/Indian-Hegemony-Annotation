@@ -2,10 +2,12 @@ from contextlib import closing
 import sqlite3
 from pathlib import Path
 
-from config import DATA_DIR
+from config import DATABASE_PATH
+from sql_store import connect as database_connection
+from contextlib import contextmanager
 
 
-IAA_DB_PATH = DATA_DIR / "iaa_reviews.db"
+IAA_DB_PATH = DATABASE_PATH
 # for pythonanywhere
 MODEL_OUTPUT_TARGETS = [
     "model1_base",
@@ -81,12 +83,11 @@ def _column_type(column_name):
     return "INTEGER" if column_name in INTEGER_COLUMNS else "TEXT"
 
 
+@contextmanager
 def _connect():
-    IAA_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(IAA_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    _ensure_schema(conn)
-    return conn
+    with database_connection() as conn:
+        _ensure_schema(conn)
+        yield conn
 
 
 def _ensure_schema(conn):
@@ -115,7 +116,8 @@ def _ensure_schema(conn):
             editable INTEGER NOT NULL DEFAULT 1,
             completed INTEGER NOT NULL DEFAULT 0,
             {column_definitions},
-            UNIQUE(annotation_id, reviewer_name)
+            UNIQUE(annotation_id, reviewer_name),
+            FOREIGN KEY(annotation_id) REFERENCES annotations(id) ON DELETE CASCADE
         )
         """
     )
@@ -131,12 +133,12 @@ def _ensure_schema(conn):
 
 
 def initialize_iaa_storage():
-    with closing(_connect()):
+    with _connect():
         return str(IAA_DB_PATH)
 
 
 def fetch_iaa_review(annotation_id, reviewer_name):
-    with closing(_connect()) as conn:
+    with _connect() as conn:
         row = conn.execute(
             """
             SELECT *
@@ -150,7 +152,7 @@ def fetch_iaa_review(annotation_id, reviewer_name):
 
 
 def list_completed_iaa_annotation_ids_for_reviewer(reviewer_name):
-    with closing(_connect()) as conn:
+    with _connect() as conn:
         rows = conn.execute(
             """
             SELECT annotation_id
@@ -167,7 +169,7 @@ def list_completed_iaa_annotation_ids_for_reviewer(reviewer_name):
 
 
 def count_completed_iaa_reviews_by_annotation():
-    with closing(_connect()) as conn:
+    with _connect() as conn:
         rows = conn.execute(
             """
             SELECT annotation_id, COUNT(*) AS review_count
@@ -184,7 +186,7 @@ def count_completed_iaa_reviews_by_annotation():
 
 
 def list_completed_iaa_review_counts_by_state_and_reviewer():
-    with closing(_connect()) as conn:
+    with _connect() as conn:
         rows = conn.execute(
             """
             SELECT
@@ -208,7 +210,7 @@ def save_iaa_review(payload):
     if not annotation_id or not reviewer_name:
         raise ValueError("annotation_id and reviewer_name are required.")
 
-    with closing(_connect()) as conn:
+    with _connect() as conn:
         existing = conn.execute(
             """
             SELECT review_id, completed, editable
@@ -249,7 +251,7 @@ def save_iaa_review(payload):
 
 
 def list_iaa_reviews_for_export():
-    with closing(_connect()) as conn:
+    with _connect() as conn:
         rows = conn.execute(
             f"""
             SELECT review_id, {", ".join(IAA_REVIEW_COLUMNS)}
