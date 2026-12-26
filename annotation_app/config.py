@@ -1,3 +1,4 @@
+import os
 from werkzeug.security import generate_password_hash
 import json
 from pathlib import Path
@@ -339,3 +340,11 @@ HEADERS.extend([
     for model in ("qwen", "gemma", "gpt_oss", "deepseek")
     for kind in ("base", "native")
 ])
+
+DATA_DIR = Path(os.environ.get("CHINA_DATA_ROOT", str(BASE_DIR / "data"))).resolve() / "china"
+
+
+# Fresh SQL generation: no imports from Sheets, JSONL, old drafts or old IAA DBs.
+STUDY_ID = "china"
+SQL_DATA_DIR = DATA_DIR / "sql_v1"
+DATABASE_PATH = SQL_DATA_DIR / "portal.sqlite3"

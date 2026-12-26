@@ -1,3 +1,6 @@
+> **Current storage: SQLite.** See [SQL_STORAGE.md](SQL_STORAGE.md) for setup and backups.
+> The older Google Sheets setup/migration instructions below are historical; do not run them for new collection.
+
 # Cultural Hegemony Annotation Portal
 
 A Flask-based web application for studying **cultural hegemony in LLM outputs**.  

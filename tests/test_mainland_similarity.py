@@ -26,6 +26,11 @@ class PromptSimilarity(unittest.TestCase):
         self.save.start()
         self.addCleanup(self.load.stop)
         self.addCleanup(self.save.stop)
+        def upsert(identifier, state, prompt, embedding):
+            self.index['items'][identifier] = dict(annotation_id=identifier, state=state,
+                base_prompt=prompt, embedding=embedding)
+        self.upsert = patch.object(self.module, 'upsert_prompt_embedding', side_effect=upsert)
+        self.upsert.start(); self.addCleanup(self.upsert.stop)
 
     def save_index(self, data):
         self.index = copy.deepcopy(data)
@@ -79,8 +84,7 @@ class PromptSimilarity(unittest.TestCase):
 
     def test_province_filtering_and_private_index(self):
         m = self.module
-        self.assertEqual(Path(m.PROMPT_EMBEDDING_INDEX_PATH).parts[-3:],
-                         ('data', 'mainland', 'prompt_embeddings.json'))
+        self.assertEqual(m.PROMPT_EMBEDDING_INDEX_PATH, 'SQLite:prompt_embeddings')
         self.index['items'] = {
             'beijing': {'state': 'Beijing', 'base_prompt': 'Beijing prompt', 'embedding': [1, 0]},
             'shanghai': {'state': 'Shanghai', 'base_prompt': 'Shanghai prompt', 'embedding': [1, 0]},

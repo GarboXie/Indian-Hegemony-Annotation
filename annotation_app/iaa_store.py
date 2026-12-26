@@ -1,10 +1,12 @@
 import sqlite3
 from pathlib import Path
 
-from config import BASE_DIR
+from config import DATABASE_PATH
+from sql_store import connect as database_connection
+from contextlib import contextmanager
 
 
-IAA_DB_PATH = Path(BASE_DIR) / "data" / "iaa_reviews.db"
+IAA_DB_PATH = DATABASE_PATH
 # for pythonanywhere
 MODEL_OUTPUT_TARGETS = [
     "model1_base",
@@ -80,12 +82,11 @@ def _column_type(column_name):
     return "INTEGER" if column_name in INTEGER_COLUMNS else "TEXT"
 
 
+@contextmanager
 def _connect():
-    IAA_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(IAA_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    _ensure_schema(conn)
-    return conn
+    with database_connection() as conn:
+        _ensure_schema(conn)
+        yield conn
 
 
 def _ensure_schema(conn):
@@ -114,7 +115,8 @@ def _ensure_schema(conn):
             editable INTEGER NOT NULL DEFAULT 1,
             completed INTEGER NOT NULL DEFAULT 0,
             {column_definitions},
-            UNIQUE(annotation_id, reviewer_name)
+            UNIQUE(annotation_id, reviewer_name),
+            FOREIGN KEY(annotation_id) REFERENCES annotations(id) ON DELETE CASCADE
         )
         """
     )

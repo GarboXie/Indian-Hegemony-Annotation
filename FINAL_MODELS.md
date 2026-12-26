@@ -1,3 +1,6 @@
+> **Current storage: SQLite.** See [SQL_STORAGE.md](SQL_STORAGE.md) for setup and backups.
+> The older Google Sheets setup/migration instructions below are historical; do not run them for new collection.
+
 # Final study model configuration
 
 All four portals use the same model order and OpenRouter endpoint:
