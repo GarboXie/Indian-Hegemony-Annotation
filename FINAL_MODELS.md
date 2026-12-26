@@ -10,7 +10,7 @@ All four portals use the same model order and OpenRouter endpoint:
 | Model 1 | `qwen/qwen3.5-122b-a10b` | `OPENROUTER_QWEN_API_KEY`, otherwise existing `OPENROUTER_GEMMA_API_KEY` |
 | Model 2 | `google/gemma-4-31b-it` | existing `OPENROUTER_GEMMA_API_KEY` |
 | Model 3 | `openai/gpt-oss-120b` | `OPENROUTER_GPT_OSS_API_KEY`, otherwise existing `OPENROUTER_LLAMA_API_KEY` |
-| Model 4 | `deepseek/deepseek-v4-flash` | existing `OPENROUTER_DEEPSEEK_API_KEY` |
+| Model 4 | `deepseek/deepseek-v4-flash-0731` | existing `OPENROUTER_DEEPSEEK_API_KEY` |
 
 Qwen no longer uses Groq. Never put a Groq key into an OpenRouter setting.
 Credential reuse does not guarantee available credits or permission to invoke

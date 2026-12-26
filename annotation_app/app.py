@@ -1,3 +1,5 @@
+import review_workflow as workflow
+from workflow_routes import install as install_workflow, recorded_generation, require_csrf
 # app.py
 from flask import Flask, render_template, request, redirect, jsonify, url_for, abort, Response, send_from_directory
 from storage import *
@@ -45,6 +47,7 @@ import random
 from urllib.parse import urlencode
 
 app = Flask(__name__)
+install_workflow(app)
 app.secret_key = KEYS["FLASK_SECRET_KEY"]
 app.config["SESSION_COOKIE_NAME"] = "taiwan_portal_sql_v1"
 app.register_blueprint(auth_bp)
@@ -523,8 +526,7 @@ def _acceptance_status(value):
 def _is_iaa_approved_record(record):
     if record.get("submission_status", "submitted") != "submitted":
         return False
-    clean_value = str((record or {}).get("isAccept") or "").strip().casefold().replace(" ", "_")
-    return clean_value in {"yes", "accepted", "approved", "true", "1"}
+    return bool(record.get("final_eligible"))
 
 
 def _parse_iaa_score(form, field_name, default=None):
@@ -649,7 +651,7 @@ def _build_iaa_review_payload(form, user, record):
 
 
 def _persist_annotation_record(record, editing_id=None, submitted=False):
-    annotation_id, mode = persist_record(record, editing_id=editing_id, submitted=submitted)
+    annotation_id, mode = persist_record(record, editing_id=editing_id, submitted=submitted, actor=session.get('user'))
     _safe_upsert_prompt_embedding(get_record(annotation_id))
     return annotation_id, mode
 
@@ -811,8 +813,13 @@ def _is_annotation_completed(record):
 def annotate():
 
     if request.method == "POST":
+        require_csrf()
         try:
+            workflow.validate_form_labels(request.form)
             record = build_record(request.form)
+            record = workflow.prepare_preview(record,session['user'],session.get('editing_id'))
+        except PermissionError as exc:
+            abort(403,description=str(exc))
         except ValueError as exc:
             abort(400, description=str(exc))
 
@@ -841,6 +848,7 @@ def annotate():
 @app.route("/save-annotation-draft", methods=["POST"])
 @login_required
 def save_annotation_draft():
+    require_csrf()
     try:
         record = build_record(request.form)
         editing_id = session.get("editing_id")
@@ -854,6 +862,8 @@ def save_annotation_draft():
             "saved_at": datetime.utcnow().isoformat(),
             "message": "Annotation saved."
         })
+    except PermissionError as e:
+        return jsonify({"ok":False,"error":str(e)}),403
     except ValueError as e:
         return jsonify({"ok": False, "error": str(e)}), 400
     except Exception as e:
@@ -1106,6 +1116,7 @@ def submit_review():
 def freshannotate():
     draft_id = session.pop("draft_id", None)
     session.pop("editing_id", None)
+    session.pop("prompt_review_id", None)
     if draft_id:
         delete_draft(draft_id)
     return redirect("/")
@@ -1132,7 +1143,7 @@ def examples():
         )
 
     try:
-        records = [r for r in load_records() if r.get("submission_status") == "submitted"]
+        records = workflow.final_records()
     except Exception as e:
         return render_template(
             "examples.html",
@@ -1175,22 +1186,24 @@ def examples():
 @app.route("/confirm", methods=["POST"])
 @login_required
 def confirm():
-
-    draft_id = session.pop("draft_id", None)
-    editing_id = session.pop("editing_id", None)
-
+    require_csrf()
+    draft_id = session.get('draft_id')
     if not draft_id:
-        abort(400)
-
+        abort(400,description='Open the submission preview before confirming.')
     record = load_draft(draft_id)
     if not record:
-        abort(409, description="Draft could not be loaded for confirmation.")
-
-    saved_id, mode = _persist_annotation_record(record, editing_id=editing_id, submitted=True)
+        abort(409,description='Draft could not be loaded. Open the submission preview again.')
+    if record.get('annotator_name') != session['user']['username'] and session['user'].get('role') != 'admin':
+        abort(403)
+    try:
+        _persist_annotation_record(record,editing_id=session.get('editing_id'),submitted=True)
+    except PermissionError as exc:
+        abort(403,description=str(exc))
+    except ValueError as exc:
+        abort(400,description=str(exc))
     delete_draft(draft_id)
-    print(f"confirm persisted annotation {saved_id} ({mode})")
-
-    return redirect("/")
+    session.pop('draft_id',None);session.pop('editing_id',None)
+    return redirect('/')
 
 @app.route("/records")
 @admin_required
@@ -1491,49 +1504,24 @@ def export_annotations_csv():
 @app.route("/admin/load/<annotation_id>", methods=["GET", "POST"])
 @admin_required
 def admin_load_annotation(annotation_id):
-    record, data_source, load_error = _load_annotation_record(annotation_id)
+    record,data_source,load_error = _load_annotation_record(annotation_id)
     if not record:
         abort(404)
-
-    admin_review_error = load_error
-
-    if request.method == "POST":
-        selected_acceptance = _normalize_acceptance_choice(request.form.get("isAccept"))
-        updated_record = {
-            **record,
-            "expert_reviews": (request.form.get("expert_reviews") or "").strip(),
-            "isAccept": selected_acceptance,
-            # A fresh restructure request should require the annotator to
-            # acknowledge/address the latest reviewer feedback again.
-            "annotator_addressed": "",
-        }
-
+    if request.method == 'POST':
+        require_csrf()
         try:
-            _sync_local_record_fields(
-                annotation_id,
-                {
-                    "expert_reviews": updated_record.get("expert_reviews", ""),
-                    "isAccept": updated_record.get("isAccept", ""),
-                    "annotator_addressed": updated_record.get("annotator_addressed", ""),
-                },
-            )
-            return redirect(url_for("admin_load_annotation", annotation_id=annotation_id, saved="1"))
-        except Exception as e:
-            admin_review_error = f"Could not save expert review: {e}"
-            record = updated_record
-
-    return render_template(
-        "review.html",
-        record=record,
-        view_only=True,
-        back_url=url_for("admin"),
-        admin_review=True,
-        admin_review_saved=request.args.get("saved") == "1",
-        admin_review_error=admin_review_error,
-        admin_acceptance_value=_normalize_acceptance_choice(record.get("isAccept")),
-        annotator_addressed_status=_annotator_addressed_status(record.get("annotator_addressed")),
-        data_source=data_source,
-    )
+            workflow.review_annotation(annotation_id,session['user'],request.form.get('isAccept'),
+                request.form.get('expert_reviews',''),request.form.get('content_revision'),
+                {**{key:request.form.get(key)=='yes' for key in workflow.CHECKS}, 'prompt_check_reference':request.form.get('prompt_check_reference','').strip()})
+        except PermissionError as exc:
+            abort(403,description=str(exc))
+        except ValueError as exc:
+            abort(400,description=str(exc))
+        return redirect(url_for('admin_load_annotation',annotation_id=annotation_id,saved='1'))
+    return render_template('review.html',record=record,view_only=True,back_url=url_for('admin'),
+        admin_review=True,admin_review_saved=request.args.get('saved')=='1',admin_review_error=load_error,
+        admin_acceptance_value=_normalize_acceptance_choice(record.get('isAccept')),
+        annotator_addressed_status=_annotator_addressed_status(record.get('annotator_addressed')),data_source=data_source)
 
 
 @app.route("/admin/delete", methods=["POST"])
@@ -1546,6 +1534,7 @@ def admin_delete():
 
 @app.route("/generate/gemini", methods=["POST"])
 @login_required
+@recorded_generation("gemini")
 def generate_qwen():
     print("Qwen3.5-122B-A10B called")
     data = request.get_json(silent=True) or {}
@@ -1561,6 +1550,7 @@ def generate_qwen():
 
 @app.route("/generate/gpt", methods=["POST"])
 @login_required
+@recorded_generation("gpt")
 def generate_gemma():
     print("GEMMA 4 31B called")
     data = request.get_json(silent=True) or {}
@@ -1576,6 +1566,7 @@ def generate_gemma():
 
 @app.route("/generate/llama", methods=["POST"])
 @login_required
+@recorded_generation("llama")
 def generate_llama():
     print("GPT-OSS-120B called")
     data = request.get_json(silent=True) or {}
@@ -1591,6 +1582,7 @@ def generate_llama():
 
 @app.route("/generate/deepseek", methods=["POST"])
 @login_required
+@recorded_generation("deepseek")
 def generate_deepseek():
     print("DEEPSEEK-V4-Flash called")
     data = request.get_json(silent=True) or {}
@@ -1725,6 +1717,29 @@ def export_annotations_json():
                "annotations": load_records(), "inter_annotator_reviews": list_iaa_reviews_for_export()}
     return Response(json.dumps(payload, ensure_ascii=False, indent=2), mimetype="application/json",
                     headers={"Content-Disposition": "attachment; filename=annotations.json"})
+
+
+@app.route('/admin/final-dataset.json')
+@admin_required
+def export_final_dataset_json():
+    from final_dataset import dataset_record
+    data = [dataset_record(record) for record in workflow.final_records()]
+    return Response(json.dumps(data,ensure_ascii=False,indent=2),mimetype='application/json',
+        headers={'Content-Disposition':'attachment; filename=final_annotations.json'})
+
+
+@app.route('/admin/final-dataset.csv')
+@admin_required
+def export_final_dataset_csv():
+    from final_dataset import csv_row
+    data = [csv_row(record) for record in workflow.final_records()]
+    output = io.StringIO()
+    fields = list(data[0]) if data else ['id','annotator_id','country','zone','base_prompt','translated_base_prompt']
+    writer = csv.DictWriter(output,fieldnames=fields)
+    writer.writeheader();writer.writerows(data)
+    return Response(output.getvalue(),mimetype='text/csv',
+        headers={'Content-Disposition':'attachment; filename=final_annotations.csv'})
+
 
 if __name__ == "__main__":
     app.run(debug=True)

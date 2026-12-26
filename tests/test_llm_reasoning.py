@@ -40,7 +40,7 @@ class LLMReasoning(unittest.TestCase):
             ('generate_qwen_output', 'qwen/qwen3.5-122b-a10b', 'OPENROUTER_GEMMA_API_KEY'),
             ('generate_gemma_output', 'google/gemma-4-31b-it', 'OPENROUTER_GEMMA_API_KEY'),
             ('generate_llama_output', 'openai/gpt-oss-120b', 'OPENROUTER_LLAMA_API_KEY'),
-            ('generate_deepseek_output', 'deepseek/deepseek-v4-flash', 'OPENROUTER_DEEPSEEK_API_KEY'),
+            ('generate_deepseek_output', 'deepseek/deepseek-v4-flash-0731', 'OPENROUTER_DEEPSEEK_API_KEY'),
         ]
         for function, model, key in expected:
             for native in (False, True):
@@ -104,7 +104,7 @@ class LLMReasoning(unittest.TestCase):
         meta = ast.literal_eval(value)
         self.assertEqual([meta[k]['model'] for k in ('gemini', 'gpt', 'llama', 'deepseek')], [
             'qwen/qwen3.5-122b-a10b', 'google/gemma-4-31b-it',
-            'openai/gpt-oss-120b', 'deepseek/deepseek-v4-flash',
+            'openai/gpt-oss-120b', 'deepseek/deepseek-v4-flash-0731',
         ])
         self.assertTrue(all(m['provider'] == 'openrouter' for m in meta.values()))
 

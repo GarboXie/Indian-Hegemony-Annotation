@@ -49,17 +49,18 @@ class SQLStorage(unittest.TestCase):
         record = self.record()
         self.assertEqual(self.db.persist_record(record),('a','created'))
         self.assertEqual(self.db.get_record('a')['submission_status'],'draft')
-        self.db.persist_record(record,editing_id='a',submitted=True)
-        self.db.patch_record_fields('a',{'isAccept':'yes','expert_reviews':'Accepted'})
+        self.db.persist_record(record,editing_id='a')
+        with self.assertRaises(PermissionError):
+            self.db.patch_record_fields('a',{'isAccept':'yes','expert_reviews':'Accepted'})
         with self.db.connect() as conn:
             row = conn.execute('''SELECT o.model_id,a.axis,a.label,a.rationale,s.selected_text
                 FROM model_outputs o JOIN axis_annotations a ON a.output_id=o.id
                 JOIN unintelligible_spans s ON s.output_id=o.id''').fetchone()
-            self.assertEqual(tuple(row),('qwen/qwen3.5-122b-a10b','social','yes','Reason','bad'))
-            self.assertEqual(conn.execute('SELECT native_prompt,ground_truth_native,status FROM annotations').fetchone()[:],('原生提示','原生答案','submitted'))
+            self.assertEqual(tuple(row),('unverified','social','yes','Reason','bad'))
+            self.assertEqual(conn.execute('SELECT native_prompt,ground_truth_native,status FROM annotations').fetchone()[:],('原生提示','原生答案','draft'))
         edited = self.record();edited['expert_reviews']='tamper'
         self.db.persist_record(edited,editing_id='a')
-        self.assertEqual(self.db.get_record('a')['expert_reviews'],'Accepted')
+        self.assertEqual(self.db.get_record('a')['expert_reviews'],'')
         backup = self.folder/'backup.sqlite3'; self.db.backup_database(backup)
         with closing(sqlite3.connect(backup)) as conn:
             self.assertEqual(conn.execute('SELECT COUNT(*) FROM annotations').fetchone()[0],1)

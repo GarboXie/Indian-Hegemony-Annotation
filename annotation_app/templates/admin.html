@@ -365,10 +365,12 @@
             <h1 class="title mb-1">Admin – Manage Annotations</h1>
           </div>
           <div class="is-flex is-flex-wrap-wrap" style="gap: 0.6rem;">
+            <a class="button is-success" href="{{ url_for('export_final_dataset_json') }}">Final Dataset JSON</a>
+            <a class="button is-success is-light" href="{{ url_for('export_final_dataset_csv') }}">Final Dataset CSV</a>
             <a class="button is-link is-light" href="{{ url_for('export_annotations_csv') }}">
-              Export Dataset CSV
+              Raw working data CSV
             </a>
-            <a class="button is-link is-light" href="{{ url_for('export_annotations_json') }}">Export Dataset JSON</a>
+            <a class="button is-link is-light" href="{{ url_for('export_annotations_json') }}">Raw working data JSON</a>
             <a class="button is-link is-light" href="{{ url_for('export_iaa_reviews_csv') }}">
               Export IAA CSV
             </a>
