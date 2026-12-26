@@ -87,13 +87,13 @@ def build_record(form):
     },
     "deepseek": {
         "display": "Model 4",
-        "model": "deepseek/deepseek-v4-flash",
+        "model": "deepseek/deepseek-v4-flash-0731",
         "provider": "openrouter"
     }
 },
 
 
-            "annotator_name": form["annotator_name"],
+            "annotator_name": form.get("annotator_name", ""),
             "region": "Hong Kong",
             "state": "Hong Kong",
 

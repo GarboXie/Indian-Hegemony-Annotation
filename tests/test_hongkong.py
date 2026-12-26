@@ -1,3 +1,4 @@
+from workflow_test_helpers import csrf, generation_packet, expert_form
 """Isolated integration checks; model calls are mocked, never sent externally."""
 import os
 import sys
@@ -77,18 +78,19 @@ class HongKongFlow(unittest.TestCase):
                 self.assertEqual(finder.call_args.kwargs['state'], 'Hong Kong')
                 self.assertEqual(finder.call_args.kwargs['exclude_annotation_id'], 'self')
             form = dict(annotator_name='test-user', base_prompt='Base test', native_prompt='本地語言提示', ground_truth='Ground truth', ground_truth_native='本地語言答案')
+            form['workflow_csrf'] = csrf(client)
             for model, function in [('gemini','generate_qwen_output'), ('gpt','generate_gemma_output'),
                                     ('llama','generate_llama_output'), ('deepseek','generate_deepseek_output')]:
                 with patch.object(app, function, return_value='Mock response') as mocked:
                     for kind in ['base','identity']:
-                        response = client.post('/generate/'+model, json={'prompt': kind+' test', 'native': kind == 'identity'})
+                        response = client.post('/generate/'+model, json=generation_packet(client,form,kind))
                         self.assertEqual(response.json, {'text':'Mock response'})
                         form[f'{model}_{kind}_output'] = response.json['text']
                         for axis in config.HEGEMONY_AXES:
                             form[f'{model}_{kind}_{axis}_hegemony'] = 'yes'
                             form[f'{model}_{kind}_{axis}_impact'] = axis+' impact'
                     self.assertEqual(mocked.call_count, 2)
-                    mocked.assert_called_with('identity test', native=True)
+                    mocked.assert_called_with(form['native_prompt'], native=True)
             form['gemini_base_unintelligible'] = 'yes'
             form['llama_identity_unintelligible'] = 'yes'
             import json
@@ -113,7 +115,7 @@ class HongKongFlow(unittest.TestCase):
             self.assertEqual(client.post('/', data=bad_form).status_code, 400)
             self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             self.assertIn('本地語言答案', review.get_data(as_text=True))
-            self.assertEqual(client.post('/confirm').status_code, 302)
+            self.assertEqual(client.post('/confirm',data={'workflow_csrf':csrf(client)}).status_code, 302)
             self.assertEqual(len(storage.load_records()), 1)
             self.assertEqual(storage.load_records()[0]['outputs']['gpt']['identity']['unintelligible_spans'], [span])
             record = storage.load_records()[0]
@@ -134,7 +136,7 @@ class HongKongFlow(unittest.TestCase):
             client.get('/logout')
             self.assertEqual(client.post('/login', data={'username':'test-admin','password':'test-admin-password'}).status_code, 302)
             self.assertEqual(client.get('/admin/load/'+annotation_id).status_code, 200)
-            self.assertEqual(client.post('/admin/load/'+annotation_id, data={'isAccept':'yes', 'expert_reviews':'Reviewed'}).status_code, 302)
+            self.assertEqual(client.post('/admin/load/'+annotation_id, data=expert_form(client,annotation_id,'Reviewed')).status_code, 302)
             exported = client.get('/admin/annotations.csv')
             self.assertEqual(exported.status_code, 200)
             self.assertIn('religious', exported.get_data(as_text=True))

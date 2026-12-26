@@ -52,6 +52,10 @@ CREATE INDEX IF NOT EXISTS notes_owner ON notes(username, id);
 '''
 
 
+from review_workflow import SCHEMA as WORKFLOW_SCHEMA
+SCHEMA += WORKFLOW_SCHEMA
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -91,15 +95,17 @@ def initialize_database():
 
 
 def load_records():
+    from review_workflow import decorate_record
     with connect() as conn:
-        rows = conn.execute('SELECT record_json FROM annotations ORDER BY created_at, id').fetchall()
-    return [json.loads(row[0]) for row in rows]
+        rows = conn.execute('SELECT record_json FROM annotations ORDER BY created_at,id').fetchall()
+        return [decorate_record(conn,json.loads(row[0])) for row in rows]
 
 
 def get_record(annotation_id):
+    from review_workflow import decorate_record
     with connect() as conn:
-        row = conn.execute('SELECT record_json FROM annotations WHERE id=?', (annotation_id,)).fetchone()
-    return json.loads(row[0]) if row else None
+        row = conn.execute('SELECT record_json FROM annotations WHERE id=?',(annotation_id,)).fetchone()
+        return decorate_record(conn,json.loads(row[0])) if row else None
 
 
 def _write_record(conn, record, status):
@@ -154,27 +160,25 @@ def _write_record(conn, record, status):
     return record
 
 
-def persist_record(record, editing_id=None, submitted=False):
+def persist_record(record, editing_id=None, submitted=False, actor=None):
+    from review_workflow import prepare_record,decorate_record,update_revision,_content
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
         existing = conn.execute('SELECT record_json,status FROM annotations WHERE id=?',
                                 (editing_id or record['id'],)).fetchone()
-        record = json.loads(json.dumps(record))
-        if existing:
-            old = json.loads(existing['record_json'])
-            record['id'] = old['id']
-            record['timestamp'] = old.get('timestamp', record.get('timestamp'))
-            for field in ('expert_reviews','isAccept','annotator_addressed'):
-                record[field] = old.get(field,'')
-        status = 'submitted' if submitted else (existing['status'] if existing else 'draft')
-        saved = _write_record(conn, record, status)
-        return saved['id'], 'updated' if existing else 'created'
+        old = decorate_record(conn,json.loads(existing['record_json'])) if existing else None
+        prepared = prepare_record(conn,record,old,actor,submitted=submitted)
+        changed = old is not None and _content(prepared) != _content(old)
+        status = 'submitted' if submitted else (existing['status'] if existing and not changed else 'draft')
+        saved = _write_record(conn,prepared,status)
+        update_revision(conn,saved,old)
+        return saved['id'],'updated' if existing else 'created'
 
 
 def patch_record_fields(annotation_id, changes):
-    allowed = {'expert_reviews','isAccept','annotator_addressed'}
+    allowed = {'annotator_addressed'}
     if not set(changes) <= allowed:
-        raise ValueError('Unsupported annotation fields.')
+        raise PermissionError('Expert review fields can only be set through an authorized expert review.')
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
         row = conn.execute('SELECT record_json,status FROM annotations WHERE id=?', (annotation_id,)).fetchone()
