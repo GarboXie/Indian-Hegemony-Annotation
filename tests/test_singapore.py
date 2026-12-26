@@ -30,10 +30,9 @@ class SingaporeFlow(unittest.TestCase):
             client = app.app.test_client()
             for path in [config.DATA_FILE, config.ANNOTATORS_FILE, draft_store.DRAFT_DIR,
                          notes_store.NOTES_DIR, iaa_store.IAA_DB_PATH,
-                         prompt_similarity.PROMPT_EMBEDDING_INDEX_PATH,
                          app._iar_assignments_file_path()]:
                 self.assertTrue(Path(path).is_relative_to(config.DATA_DIR), path)
-            self.assertEqual(app.app.config['SESSION_COOKIE_NAME'], 'singapore_portal_session')
+            self.assertEqual(app.app.config['SESSION_COOKIE_NAME'], 'singapore_portal_sql_v1')
             self.assertEqual(client.get('/').status_code, 302)
             self.assertEqual(client.post('/access-code', data={'secret_code':'test-code'}).status_code, 302)
             signup = dict(username='test-user', password='test-password', state='Other',

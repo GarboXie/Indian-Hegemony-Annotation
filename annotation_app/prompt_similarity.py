@@ -15,7 +15,7 @@ PROMPT_SIM_THRESHOLD = 0.65
 PROMPT_SIM_NEAR_DUP_THRESHOLD = 0.9
 PROMPT_SIM_MIN_CHARS = 40
 PROMPT_SIM_TOP_K = 5
-PROMPT_EMBEDDING_INDEX_PATH = str(DATA_DIR / "prompt_embeddings.json")
+PROMPT_EMBEDDING_INDEX_PATH = "SQLite:prompt_embeddings"
 
 
 def _ensure_index_dir():
@@ -86,67 +86,29 @@ def embed_prompt_openrouter(prompt):
 
 
 def load_prompt_index():
-    _ensure_index_dir()
-    if not os.path.exists(PROMPT_EMBEDDING_INDEX_PATH):
-        return {"version": 1, "items": {}}
-
-    try:
-        with open(PROMPT_EMBEDDING_INDEX_PATH, "r", encoding="utf-8") as f:
-            raw = f.read().strip()
-            if not raw:
-                return {"version": 1, "items": {}}
-            data = json.loads(raw)
-    except (OSError, JSONDecodeError):
-        # Recover gracefully if file is truncated/empty/invalid.
-        return {"version": 1, "items": {}}
-
-    if not isinstance(data, dict):
-        return {"version": 1, "items": {}}
-
-    version = data.get("version", 1)
-    items = data.get("items", {})
-    if not isinstance(items, dict):
-        items = {}
-
-    return {"version": version, "items": items}
+    from sql_store import load_embeddings
+    return load_embeddings()
 
 
 def save_prompt_index(index_data):
-    _ensure_index_dir()
-    tmp_path = f"{PROMPT_EMBEDDING_INDEX_PATH}.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(index_data, f, ensure_ascii=False)
-    os.replace(tmp_path, PROMPT_EMBEDDING_INDEX_PATH)
+    from sql_store import upsert_embedding
+    for identifier, item in index_data.get("items", {}).items():
+        upsert_embedding(identifier, item.get("state", ""), item.get("base_prompt", ""), item["embedding"])
 
 
 def upsert_prompt_embedding(annotation_id, state, base_prompt, embedding):
-    if not annotation_id:
-        raise ValueError("annotation_id is required for embedding upsert")
-
-    index_data = load_prompt_index()
-    index_data["items"][annotation_id] = {
-        "annotation_id": annotation_id,
-        "state": "Singapore",
-        "base_prompt": base_prompt or "",
-        "embedding": embedding,
-        "updated_at": datetime.utcnow().isoformat(),
-    }
-    save_prompt_index(index_data)
+    from sql_store import upsert_embedding
+    upsert_embedding(annotation_id, state or "", base_prompt or "", embedding)
 
 
 def remove_prompt_embedding(annotation_id):
-    if not annotation_id:
-        return
-
-    index_data = load_prompt_index()
-    if annotation_id in index_data["items"]:
-        del index_data["items"][annotation_id]
-        save_prompt_index(index_data)
+    from sql_store import remove_embedding
+    remove_embedding(annotation_id)
 
 
 def upsert_prompt_embedding_for_record(record):
     annotation_id = record.get("id")
-    state = record.get("state", "")
+    state = record.get("state") or "Singapore"
     base_prompt = record.get("prompts", {}).get("base", "")
     if not base_prompt or _normalize_header(base_prompt) == "":
         return

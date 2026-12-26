@@ -1,38 +1,19 @@
+from sql_store import load_records
 from quality_spans import normalize_spans
 import json
 import uuid
 import os
 from datetime import datetime
-from config import DATA_FILE, HEGEMONY_AXES, HEADERS
+from config import HEGEMONY_AXES, HEADERS
 
 
 # =====================================================
-# JSONL WRITE / REWRITE
+# SQL persistence is provided by sql_store; no legacy JSONL reads or writes.
 # =====================================================
 
-def write_jsonl(record):
-    print("🔥 write_jsonl CALLED", record["id"])
-    with open(DATA_FILE, "a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
-
-def rewrite_jsonl(records):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        for r in records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
-def load_records():
-    records = []
-    if not os.path.exists(DATA_FILE):
-        return records
 
-    with open(DATA_FILE, "r", encoding="utf-8") as f:
-        for line in f:
-            try:
-                records.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-    return records
 
 
 # =====================================================
