@@ -64,6 +64,17 @@ def signup():
 
     if request.method == "POST":
 
+        gender = request.form.get("gender", "").strip()
+        gender_self_description = request.form.get("gender_self_description", "").strip()
+        if gender not in ("Man", "Woman", "Prefer to self-describe"):
+            return render_template("signup.html", region_state_map=REGION_STATE_MAP,
+                                   error="Select a gender option."), 400
+        if gender == "Prefer to self-describe" and not gender_self_description:
+            return render_template("signup.html", region_state_map=REGION_STATE_MAP,
+                                   error="Please enter your gender self-description."), 400
+        if gender != "Prefer to self-describe":
+            gender_self_description = ""
+
         username = request.form["username"]
         password = generate_password_hash(request.form["password"])
         state = request.form["state"]
@@ -82,7 +93,8 @@ def signup():
             "state": state,
             "region": region,
             "age_group": request.form["age_group"],
-            "gender": request.form["gender"],
+            "gender": gender,
+            "gender_self_description": gender_self_description,
             "education_level": request.form["education_level"],
             "field_of_study": request.form["field_of_study"],
             "social_theory_training": request.form["social_theory_training"],
