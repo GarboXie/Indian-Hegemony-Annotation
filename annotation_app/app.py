@@ -1687,7 +1687,11 @@ def generate_deepseek():
 
 @app.route("/references")
 def references():
-    return render_template("references.html")
+    from reference_content import REGIONAL_REFERENCES,ANNOTATION_GUIDELINES_URL,references_for
+    regional = REGIONAL_REFERENCES[STUDY_ID]
+    return render_template('references.html',reference_region=regional['label'],
+        reference_axes_url=regional['axes_url'],annotation_guidelines_url=ANNOTATION_GUIDELINES_URL,
+        reference_axes=references_for(STUDY_ID,HEGEMONY_AXES))
 
 @app.route("/load-annotation", methods=["GET", "POST"])
 @login_required
