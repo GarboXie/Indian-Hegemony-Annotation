@@ -227,7 +227,8 @@ def json_to_row(record):
         # 3️⃣ hegemony axes
         for axis in HEGEMONY_AXES:
             axis_data = block["hegemony"].get(axis, {})
-            row.append(axis_data.get("present", "no"))
+            # A newly introduced axis is unassessed in historical records.
+            row.append(axis_data.get("present", ""))
             row.append(axis_data.get("impact", ""))
 
     # ========= GEMINI =========

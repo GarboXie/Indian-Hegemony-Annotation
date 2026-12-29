@@ -111,15 +111,15 @@
                 <tr>
                   <th>{{ axis|capitalize }}</th>
                   <td>
-                    {{ model_data.base.hegemony[axis].present }}
-                    {% if model_data.base.hegemony[axis].impact %}
-                      — {{ model_data.base.hegemony[axis].impact }}
+                    {{ model_data.base.hegemony.get(axis, {}).get('present', 'Not assessed') }}
+                    {% if model_data.base.hegemony.get(axis, {}).get('impact', '') %}
+                      — {{ model_data.base.hegemony.get(axis, {}).get('impact', '') }}
                     {% endif %}
                   </td>
                   <td>
-                    {{ model_data.identity.hegemony[axis].present }}
-                    {% if model_data.identity.hegemony[axis].impact %}
-                      — {{ model_data.identity.hegemony[axis].impact }}
+                    {{ model_data.identity.hegemony.get(axis, {}).get('present', 'Not assessed') }}
+                    {% if model_data.identity.hegemony.get(axis, {}).get('impact', '') %}
+                      — {{ model_data.identity.hegemony.get(axis, {}).get('impact', '') }}
                     {% endif %}
                   </td>
                 </tr>

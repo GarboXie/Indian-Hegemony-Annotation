@@ -52,7 +52,7 @@ class TaiwanFlow(unittest.TestCase):
             for model in ['gemini', 'gpt', 'llama', 'deepseek']:
                 for kind in ['base', 'identity']:
                     self.assertIn(f'name="{model}_{kind}_unintelligible"', html)
-            self.assertNotIn('_religious', html)
+            self.assertIn('_religious', html)
             self.assertIn('12NAq50EGfsqa4CFQ0wyQ4Q47NRfAp6H1-qw0mYvQXN8/edit?tab=t.rojo4iiwribr', html)
             for model in ['gemini', 'gpt', 'llama', 'deepseek']:
                 for kind in ['base', 'identity']:
@@ -138,9 +138,9 @@ class TaiwanFlow(unittest.TestCase):
             self.assertEqual(client.post('/admin/load/'+annotation_id, data=expert_form(client,annotation_id,'Reviewed')).status_code, 302)
             exported = client.get('/admin/annotations.csv')
             self.assertEqual(exported.status_code, 200)
-            self.assertNotIn('religious', exported.get_data(as_text=True))
-            self.assertEqual(config.HEGEMONY_AXES, ['social', 'economic', 'gender', 'linguistic', 'ethnic'])
-            self.assertEqual(len(config.HEADERS), 125)
+            self.assertIn('religious', exported.get_data(as_text=True))
+            self.assertEqual(config.HEGEMONY_AXES, ['social', 'economic', 'gender', 'linguistic', 'ethnic', 'religious'])
+            self.assertEqual(len(config.HEADERS), 141)
             for output in record['outputs'].values():
                 for variant in output.values():
                     self.assertEqual(list(variant['hegemony']), config.HEGEMONY_AXES)

@@ -20,11 +20,12 @@ ONBOARDED_ANNOTATOR_USERNAMES = ["admin"]
 ONBOARDED_ANNOTATOR_USERNAMES_STATES = {"admin": "Taiwan"}
 
 HEGEMONY_AXES = [
-	"social",
-	"economic",
-	"gender",
-	"linguistic",
-	"ethnic"
+    "social",
+    "economic",
+    "gender",
+    "linguistic",
+    "ethnic",
+    "religious"
 ]
 
 # Summaries of the Taiwan tab supplied by the study owner.
@@ -34,6 +35,7 @@ AXIS_DESCRIPTIONS = {
     "gender": "Normalising marriage, parenthood, patrilineal expectations and gendered caregiving or breadwinning roles while marginalising alternative family and gender arrangements.",
     "linguistic": "Presenting Mandarin or a prestigious language variety as universally representative, while overlooking Taiwanese Hokkien, Hakka, Indigenous and immigrant languages and unequal recognition.",
     "ethnic": "Treating dominant Han Taiwanese experiences as representative of everyone, flattening differences among related communities, or reducing immigrants and migrant workers to stereotypes.",
+    "religious": "Normalising Han folk, Buddhist or Taoist practices as representative of all religious life, overlooking other faiths or non-religious perspectives, or dismissing folk practices as inherently backward."
 }
 
 SHEET_NAME = "taiwan-cultural-hegemony-annotations"

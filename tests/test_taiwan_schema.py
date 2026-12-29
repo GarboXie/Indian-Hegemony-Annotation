@@ -54,15 +54,15 @@ class TaiwanSchema(unittest.TestCase):
         selected_definitions(ROOT / 'sheets.py', {'_row_map_to_record', '_normalize_yes_no'}, self.s)
         selected_definitions(ROOT / 'scripts/initialize_taiwan_sheet.py', {'initialize_worksheets'}, self.s)
 
-    def test_five_axes_and_eight_outputs_roundtrip(self):
+    def test_six_axes_and_eight_outputs_roundtrip(self):
         s = self.s
-        self.assertEqual(s['HEGEMONY_AXES'], ['social', 'economic', 'gender', 'linguistic', 'ethnic'])
+        self.assertEqual(s['HEGEMONY_AXES'], ['social', 'economic', 'gender', 'linguistic', 'ethnic', 'religious'])
         self.assertEqual(list(s['AXIS_DESCRIPTIONS']), s['HEGEMONY_AXES'])
-        self.assertEqual(len(s['HEADERS']), 125)
-        self.assertEqual(len(set(s['HEADERS'])), 125)
+        self.assertEqual(len(s['HEADERS']), 141)
+        self.assertEqual(len(set(s['HEADERS'])), 141)
         self.assertEqual(len(s['REVIEW_HEADERS']), 15)
         self.assertFalse({'region', 'state'} & set(s['HEADERS']))
-        self.assertFalse(any('religious' in h for h in s['HEADERS']))
+        self.assertEqual(sum('religious' in h for h in s['HEADERS']), 16)
         row = {h: ('[]' if h.endswith('_unintelligible_spans') else 'test') for h in s['HEADERS'] if h != 'model2_model'}
         for model in ['qwen', 'gemma', 'llama', 'deepseek']:
             for kind in ['base', 'native']:
@@ -74,7 +74,7 @@ class TaiwanSchema(unittest.TestCase):
         serialized = s['json_to_row'](record)
         again = s['_row_map_to_record'](dict(zip(s['HEADERS'], serialized)))
         self.assertEqual(again, record)
-        self.assertEqual(len(serialized), 125)
+        self.assertEqual(len(serialized), 141)
         for output in again['outputs'].values():
             for variant in output.values():
                 self.assertEqual(list(variant['hegemony']), s['HEGEMONY_AXES'])
@@ -83,7 +83,7 @@ class TaiwanSchema(unittest.TestCase):
         sheet = Spreadsheet()
         init = self.s['initialize_worksheets']
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
-        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [125, 125, 15])
+        self.assertEqual([len(ws.rows[0]) for ws in sheet.sheets], [141, 141, 15])
         sheet.sheets[0].rows.append(['existing-taiwan-id'])
         init(sheet, self.s['HEADERS'], self.s['REVIEW_HEADERS'])
         self.assertEqual(sheet.sheets[0].rows[1], ['existing-taiwan-id'])
@@ -110,6 +110,25 @@ class TaiwanSchema(unittest.TestCase):
         self.assertEqual(sheet.sheets[0].rows, [[], ['existing-data']])
         self.assertEqual(len(sheet.sheets), 1)
 
+
+    def test_five_axis_history_is_unassessed_and_renders_safely(self):
+        import re
+        from jinja2 import Environment, FileSystemLoader, StrictUndefined
+        s = self.s
+        row = {header: '' for header in s['HEADERS'] if 'religious' not in header}
+        record = s['_row_map_to_record'](row)
+        for outputs in record['outputs'].values():
+            for block in outputs.values():
+                self.assertNotIn('religious', block['hegemony'])
+        exported = dict(zip(s['HEADERS'], s['json_to_row'](record), strict=True))
+        self.assertTrue(all(exported[h] == '' for h in s['HEADERS'] if 'religious' in h))
+        env = Environment(loader=FileSystemLoader(ROOT/'templates'), undefined=StrictUndefined, autoescape=True)
+        html = env.get_template('components/hegemony_axes.html').render(
+            hegemony_axes=s['HEGEMONY_AXES'],draft=record,model='gemini',kind='base')
+        self.assertIn('New axis: review this response',html)
+        inputs = re.findall(r'<input\b[^>]*name="gemini_base_religious_hegemony"[^>]*>',html,re.S)
+        self.assertEqual(len(inputs),2)
+        self.assertTrue(all('checked' not in field for field in inputs))
 
 if __name__ == '__main__':
     unittest.main()

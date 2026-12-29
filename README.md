@@ -6,7 +6,7 @@
 Independent Taiwan portal based on the Singapore portal workflow. Use the
 `taiwan-zone-portal` branch with a dedicated deployment, credentials and Sheet.
 
-- Five axes: social, economic, gender, linguistic, ethnic.
+- Six axes: social, economic, gender, linguistic, ethnic, religious.
 - No subzones or region/state columns in Sheets and CSV exports.
 - Four LLMs, blinded Model 1–4 presentation and separate Base/Identity outputs.
 - Draft saving, confirmation, expert review, IAA storage and Check Similarity.

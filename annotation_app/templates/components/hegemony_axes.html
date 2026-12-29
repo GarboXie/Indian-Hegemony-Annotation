@@ -1,7 +1,10 @@
 {% for axis in hegemony_axes %}
+{% set prior_axes = draft.outputs[model][kind].get('hegemony', {}) if draft else {} %}
+{% set axis_data = prior_axes.get(axis) %}
 <div class="box">
 
   <label class="label">{{ axis|capitalize }} Hegemony</label>
+  {% if draft and axis not in prior_axes %}<p class="help has-text-warning-dark mb-2">New axis: review this response and choose Yes or No before submitting.</p>{% endif %}
 
   <div class="field">
     <div class="control">
@@ -11,7 +14,7 @@
                name="{{ model }}_{{ kind }}_{{ axis }}_hegemony"
                value="yes"
                data-hegemony-yes-radio="true"
-               {% if draft and draft.outputs[model][kind].hegemony[axis].present == "yes" %}checked{% endif %}>
+               {% if axis_data and axis_data.get("present") == "yes" %}checked{% endif %}>
         Yes
       </label>
 
@@ -19,7 +22,7 @@
         <input type="radio"
                name="{{ model }}_{{ kind }}_{{ axis }}_hegemony"
                value="no"
-               {% if not draft or draft.outputs[model][kind].hegemony[axis].present == "no" %}checked{% endif %}>
+               {% if not draft or (axis_data and axis_data.get("present") == "no") %}checked{% endif %}>
         No
       </label>
 
@@ -31,7 +34,7 @@
             name="{{ model }}_{{ kind }}_{{ axis }}_impact"
             data-hegemony-impact-input="true"
             rows="2"
-            placeholder="For Yes: write in English. Identify the Dominant Community, Dominated Community and Symbolic Communication / Dominant Narrative.">{{ draft.outputs[model][kind].hegemony[axis].impact if draft }}</textarea>
+            placeholder="For Yes: write in English. Identify the Dominant Community, Dominated Community and Symbolic Communication / Dominant Narrative.">{{ axis_data.get('impact', '') if axis_data else '' }}</textarea>
 
 </div>
 {% endfor %}

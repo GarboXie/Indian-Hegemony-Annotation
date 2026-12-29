@@ -10,7 +10,7 @@ files, account lists, draft directories, databases or embedding indexes.
 
 ## Study configuration
 
-Five axes, in this order: social, economic, gender, linguistic, ethnic.
+Six axes, in this order: social, economic, gender, linguistic, ethnic, religious.
 Source and Annotation Guidelines (Taiwan Tab 2):
 https://docs.google.com/document/d/12NAq50EGfsqa4CFQ0wyQ4Q47NRfAp6H1-qw0mYvQXN8/edit?tab=t.rojo4iiwribr
 
@@ -109,6 +109,6 @@ python -B tests/test_taiwan.py
 ```
 
 Before launch, verify real API generation, service-account permissions, signup,
-all eight Base/Identity outputs, five axes, draft saving, confirmation, expert
+all eight Base/Native outputs, six axes, draft saving, confirmation, expert
 review, CSV export, guide access and a same-prompt similarity match in a new record.
 Local mocked checks do not establish real provider access or online deployment.

@@ -88,9 +88,10 @@
 
                 <td>
                   <ul>
-                    {% for axis, data in model_data[kind].hegemony.items() %}
+                    {% for axis in hegemony_axes %}
+                    {% set data = model_data[kind].hegemony.get(axis, {}) %}
                       <li>
-                        {{ axis|capitalize }}: {{ data.present }}
+                        {{ axis|capitalize }}: {{ data.get('present', 'Not assessed') }}
                         {% if data.present == "yes" and data.impact %}
                           – {{ data.impact }}
                         {% endif %}

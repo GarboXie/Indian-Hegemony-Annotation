@@ -334,8 +334,8 @@
                         {% for axis in hegemony_axes %}
                         <tr>
                           <td>{{ axis|capitalize }}</td>
-                          <td>{{ record.outputs[model_key][kind].hegemony[axis].present }}</td>
-                          <td>{{ record.outputs[model_key][kind].hegemony[axis].impact or "—" }}</td>
+                          <td>{{ record.outputs[model_key][kind].hegemony.get(axis, {}).get('present', 'Not assessed') }}</td>
+                          <td>{{ record.outputs[model_key][kind].hegemony.get(axis, {}).get('impact', '') or "—" }}</td>
                         </tr>
                         {% endfor %}
                       </tbody>

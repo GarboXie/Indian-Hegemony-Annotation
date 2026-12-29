@@ -164,3 +164,15 @@ Web > Reload afterward. SQL creates the additional generation/review tables
 without deleting existing research data. No Google Sheet header migration is needed.
 Each annotator should reload an open annotation page to obtain the current form
 verification token before saving or generating.
+
+
+## Taiwan: religious axis
+
+The Taiwan study now uses social, economic, gender, linguistic, ethnic and religious.
+This follows the updated Taiwan Hegemony Axes document. SQL stores axis labels as
+rows, so no Google Sheet or destructive data migration is needed. Historical
+five-axis records remain intact. Their religion values are shown as Not assessed
+and raw CSV cells stay blank; they are not changed to No. Open the annotation,
+assess the new axis for every understandable answer, resubmit and obtain a new
+expert review before final export. Previously verified generated answers can be
+reused when their prompt/model context still matches.

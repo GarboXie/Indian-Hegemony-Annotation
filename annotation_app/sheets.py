@@ -124,7 +124,10 @@ def _row_map_to_record(row_map: dict) -> dict:
             hegemony = {}
 
             for axis in HEGEMONY_AXES:
-                present = _normalize_yes_no(row_map.get(f"{prefix}_{axis}", "no"))
+                raw_value = row_map.get(f"{prefix}_{axis}", "")
+                if axis == "religious" and not str(raw_value).strip():
+                    continue  # Historical five-axis work has not assessed religion.
+                present = _normalize_yes_no(raw_value)
                 impact = row_map.get(f"{prefix}_{axis}_impact", "")
                 if present == "no":
                     impact = ""
