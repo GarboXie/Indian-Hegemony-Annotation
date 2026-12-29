@@ -51,15 +51,24 @@
       </div>
 
       <!-- GENDER -->
+      {% set selected_gender = request.form.get('gender', '') %}
       <div class="field">
-        <label class="label">Gender</label>
+        <label class="label" for="gender">Gender</label>
         <div class="control select is-fullwidth">
-          <select name="gender" required>
-            <option>Male</option>
-            <option>Female</option>
-            <option>Other</option>
+          <select id="gender" name="gender" aria-controls="gender_self_description_field" required>
+            <option value="" disabled {% if selected_gender not in ['Man', 'Woman', 'Prefer to self-describe'] %}selected{% endif %}>Select gender</option>
+            {% for option in ['Man', 'Woman', 'Prefer to self-describe'] %}
+            <option value="{{ option }}" {% if selected_gender == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
           </select>
         </div>
+      </div>
+      <div class="field" id="gender_self_description_field">
+        <label class="label" for="gender_self_description">Gender self-description</label>
+        <input class="input" type="text" id="gender_self_description" name="gender_self_description"
+               aria-describedby="gender_self_description_help"
+               value="{{ request.form.get('gender_self_description', '') }}">
+        <p class="help" id="gender_self_description_help">If you selected Prefer to self-describe, describe your gender in your own words.</p>
       </div>
 
       <!-- EDUCATION -->
@@ -133,6 +142,23 @@
 
 {% block scripts %}
 <script>
+  const genderSelect = document.getElementById("gender");
+  const genderDescriptionField = document.getElementById("gender_self_description_field");
+  const genderDescriptionInput = document.getElementById("gender_self_description");
+  function updateGenderDescription() {
+    const selfDescribe = genderSelect.value === "Prefer to self-describe";
+    genderDescriptionField.hidden = !selfDescribe;
+    genderDescriptionField.classList.toggle("is-hidden", !selfDescribe);
+    genderDescriptionInput.disabled = !selfDescribe;
+    genderDescriptionInput.required = selfDescribe;
+  }
+  genderSelect.addEventListener("change", () => {
+    updateGenderDescription();
+    if (!genderDescriptionInput.disabled) genderDescriptionInput.focus();
+  });
+  window.addEventListener("pageshow", updateGenderDescription);
+  updateGenderDescription();
+
   const signupPasswordInput = document.getElementById("signup_password");
   const toggleSignupPassword = document.getElementById("toggle_signup_password");
 
