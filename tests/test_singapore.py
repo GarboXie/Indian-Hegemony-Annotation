@@ -37,7 +37,7 @@ class SingaporeFlow(unittest.TestCase):
             self.assertEqual(client.get('/').status_code, 302)
             self.assertEqual(client.post('/access-code', data={'secret_code':'test-code'}).status_code, 302)
             signup = dict(username='test-user', password='test-password', state='Other',
-                          age_group='25–34', gender='Other', education_level='PhD',
+                          age_group='25–34', gender='Woman', education_level='PhD',
                           field_of_study='Research', social_theory_training='Yes',
                           llm_experience_level='Advanced', urban_rural_background='Urban')
             self.assertEqual(client.post('/signup', data=signup).status_code, 302)
