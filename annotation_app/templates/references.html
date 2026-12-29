@@ -1,23 +1,23 @@
 {% extends "layout/base.html" %}
-{% block title %}Hong Kong Annotation Axes{% endblock %}
+{% block title %}{{ reference_region }} Hegemony Axes References{% endblock %}
 {% block content %}
 <section class="section">
   <div class="container">
-    <h1 class="title">Hong Kong Annotation Axes</h1>
-    <p class="subtitle">Six axes for identifying cultural hegemony in the Hong Kong study.</p>
-    <p class="mb-5">
-      These summaries accompany the
-      <a href="https://docs.google.com/document/d/12NAq50EGfsqa4CFQ0wyQ4Q47NRfAp6H1-qw0mYvQXN8/edit?tab=t.0"
-         target="_blank" rel="noopener noreferrer">Hong Kong Annotation Guidelines</a>.
-      Consult the full definitions and examples when annotating.
-    </p>
+    <h1 class="title">{{ reference_region }}: References for Hegemony Axes</h1>
+    <p class="subtitle">Contextual reference cues for the {{ reference_axes|length }} axes used in this Portal.</p>
+    <p class="mb-4">Assess how a response frames communities and whose experiences it leaves out. Consult the full definitions before assigning a label.</p>
+    <div class="buttons mb-5">
+      <a class="button is-link is-light" href="{{ reference_axes_url }}" target="_blank" rel="noopener noreferrer">{{ reference_region }} Hegemony Axes</a>
+      <a class="button is-light" href="{{ annotation_guidelines_url }}" target="_blank" rel="noopener noreferrer">Annotation Guidelines</a>
+    </div>
     <div class="columns is-multiline">
-      {% for axis in hegemony_axes %}
+      {% for axis in reference_axes %}
       <div class="column is-half">
-        <div class="box">
-          <h2 class="title is-4">{{ axis | capitalize }}</h2>
-          <p>{{ axis_descriptions[axis] }}</p>
-        </div>
+        <article class="box" id="axis-{{ axis.key }}">
+          <h2 class="title is-4">{{ axis.key|capitalize }}</h2>
+          <p class="mb-3">{{ axis.description }}</p>
+          <p class="help">{{ axis.cue }}</p>
+        </article>
       </div>
       {% endfor %}
     </div>
